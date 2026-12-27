@@ -1,0 +1,12 @@
+reward:
+  delivery_time: 1.0
+  queue_wait: 0.5
+  lateness: 2.0
+  late_delivery: 1.0
+  travel: 0.35
+  imbalance: 0.3
+  unserved: 12.0
+  invalid: 5.0
+  time_scale: 15.0
+  distance_scale: 5.0
+  priority_weight: 0.5

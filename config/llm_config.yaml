@@ -1,0 +1,10 @@
+# Merge this llm section into your chosen configuration to enable API mode.
+llm:
+  mode: api
+  endpoint: https://api.openai.com/v1/chat/completions
+  model: gpt-4o-mini
+  timeout: 10
+  cache_path: logs/context_cache.json
+  # Set current provider prices if cost estimates are desired.
+  input_cost_per_million: 0
+  output_cost_per_million: 0

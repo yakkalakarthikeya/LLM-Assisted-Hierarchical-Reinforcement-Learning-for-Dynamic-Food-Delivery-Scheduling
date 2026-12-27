@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.pytest_cache/
+checkpoints/*
+!checkpoints/.gitkeep
+!checkpoints/hyderabad_hierarchical.pt
+!checkpoints/hyderabad_numeric.pt
+!checkpoints/hyderabad_single.pt
+!checkpoints/hyderabad_no_scarcity.pt
+logs/*
+!logs/.gitkeep
+results/*
+!results/.gitkeep
