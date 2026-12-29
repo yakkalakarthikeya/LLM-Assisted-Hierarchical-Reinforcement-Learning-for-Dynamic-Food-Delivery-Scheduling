@@ -11,6 +11,7 @@ class SimulationConfig:
     riders: int = 5
     orders: int = 48
     arrival_horizon: float = 90.0
+    batch_arrival: bool = False
     episode_duration: float | None = None
     city_size: float = 10.0
     speed: float = 0.55

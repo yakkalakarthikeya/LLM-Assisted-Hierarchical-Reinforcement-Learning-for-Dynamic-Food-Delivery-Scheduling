@@ -11,7 +11,9 @@ def generate(config, seed, router=None):
     locations = router.sample(rng, s.restaurants + s.riders - s.rider_shortage)
     restaurants = [Restaurant(f"R{i+1}", locations[i]) for i in range(s.restaurants)]
     riders = [Rider(f"V{i+1}", locations[s.restaurants+i]) for i in range(s.riders - s.rider_shortage)]
-    if s.scenario == "unseen":
+    if s.batch_arrival:
+        times = np.zeros(s.orders)
+    elif s.scenario == "unseen":
         # A burst mixed with uniform arrivals tests a shifted arrival distribution.
         times = np.where(rng.random(s.orders) < 0.65,
                          rng.normal(s.arrival_horizon * 0.55, s.arrival_horizon * 0.08, s.orders),

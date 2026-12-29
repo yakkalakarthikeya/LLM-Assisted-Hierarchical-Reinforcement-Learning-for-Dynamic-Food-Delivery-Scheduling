@@ -2,11 +2,17 @@
 
 ## Executed checks
 
-- `python -m unittest discover -s tests -v` passed 26 tests. The suite covers the cached road graph, directed routes, road-based movement, order events, preparation, outages, feasibility, reward accounting, masked PPO updates, checkpoint stop and resume, baseline evaluation, and Streamlit page navigation.
+- `python -m unittest discover -s tests -v` passed 31 tests. The suite covers the cached road graph, directed routes, road-based movement, order events, preparation, outages, feasibility, reward accounting, masked PPO updates, checkpoint stop and resume, baseline evaluation, and the React dashboard's Python API.
+- `npm --prefix frontend test` passed three replay tests covering simultaneous decisions, road interpolation, pickup waits, delivery, expiry, rider outages and simulated traffic.
+- `npm --prefix frontend run build` built the React production bundle. Browser checks covered the simulation, map, candidate details, walkthrough, rankings, training and research views, including desktop and phone layouts.
 - `python scripts/check_lab_job.py` exercised a real background CPU training process and a safe stop request.
-- `python scripts/check_dashboard_server.py` passed the local Streamlit health check.
+- `python scripts/check_dashboard_server.py` verified both the built React page and API health endpoint.
 - `python -m compileall -q food_delivery_rl scripts tests` passed.
 - Four policies each completed a 64-dispatch CPU training smoke run with a rollout of 32 and two PPO epochs per update.
+
+## Decision replay
+
+With the included hierarchical checkpoint and seed 103, the simultaneous batch contained 50 orders. Four were masked, leaving 46 eligible. Order #12 had a 2.20952% policy probability, followed by #49 at 2.20659%. For #12 the second actor selected R01 at 20.10088%. The next dispatch excluded that rider as busy. The tests check every decision for agreement between the displayed masks, time limits, selected actions and probability distributions. The short training run produced close scores. This illustrates the selection mechanism and does not establish a good policy.
 
 ## Controlled comparison
 
@@ -20,6 +26,6 @@ These short training runs and two test seeds verify the pipeline. They do not es
 
 ## Scope of verification
 
-The comparison used the deterministic context fallback and simulated traffic. API tests used mocked responses, including malformed output and timeouts. Live API connectivity and CUDA execution were not verified. Automated Streamlit integration and server checks passed. Windows Computer Use ended because it could not verify the browser URL, so a visual browser review was not completed.
+The comparison used the deterministic context fallback and simulated traffic. LLM API tests used mocked responses, including malformed output and timeouts. Live LLM API connectivity and CUDA execution were not verified. The controlled comparison predates the React migration. No new performance claims are made from the batch demonstration.
 
 The geographic road data and topology come from the bundled OSM extract. All orders, restaurants, riders, operational messages, traffic and preparation times are simulated. See the README for map boundaries, limitations and reproduction commands.

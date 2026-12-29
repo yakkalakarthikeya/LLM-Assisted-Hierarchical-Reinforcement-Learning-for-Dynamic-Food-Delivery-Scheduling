@@ -5,7 +5,7 @@ from food_delivery_rl.config import Config
 from food_delivery_rl.simulator.environment import DeliveryEnvironment
 from food_delivery_rl.baselines import BaselineScheduler
 from food_delivery_rl.visualization.live import LiveSession
-from food_delivery_rl.visualization.map_view import map_payload, render_map
+from food_delivery_rl.visualization.map_view import map_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -53,7 +53,7 @@ class HyderabadTests(unittest.TestCase):
         self.assertTrue(live.env.decisions)
         payload = map_payload(live.env, live.time)
         self.assertTrue(payload["roads"])
-        self.assertIn("canvas", render_map(live.env, live.time))
+        self.assertEqual(len(payload["riders"]), len(live.env.riders))
         d = live.env.decisions[0]
         self.assertIn("inspection", d["details"])
         self.assertAlmostEqual(sum(d["reward_components"].values()), d["reward"], places=6)

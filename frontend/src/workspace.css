@@ -1,0 +1,915 @@
+dialog {
+  padding: 0;
+  border: 0;
+  border-radius: 17px;
+  max-width: min(93vw, 500px);
+  width: 100%;
+  color: var(--ink);
+  box-shadow: 0 18px 96px #16182433;
+  max-height: 90dvh;
+}
+dialog::backdrop {
+  background: #1a20354f;
+  backdrop-filter: blur(3px);
+}
+.sheet,
+.inset,
+.rank {
+  padding: 23px;
+}
+.modalTitle {
+  margin-bottom: 20px;
+}
+.modalTitle .icon {
+  border: 0;
+}
+.modalTitle h2 {
+  font-size: 20px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: #4b566b;
+  font-weight: 550;
+  margin: 15px 0;
+}
+.field select,
+.field input {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--ink);
+}
+.formGrid,
+.half,
+.checks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.half,
+.checks,
+.grid.even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.formGrid .field,
+.half .field {
+  margin: 8px 0;
+}
+.detailBanner,
+.pairs > div,
+.figures,
+.summaryBand,
+.journey,
+.explanation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.detailBanner,
+.summaryBand {
+  background: var(--tint);
+  color: var(--tone);
+  padding: 15px;
+  border-radius: 11px;
+}
+.pairs > div {
+  border-bottom: 1px solid #eef0f4;
+  font-size: 12.5px;
+  padding: 11px 0;
+}
+.pairs span,
+.dim {
+  color: var(--muted);
+}
+.pairs b {
+  font-weight: 570;
+}
+summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 12px 0;
+}
+details {
+  margin-top: 10px;
+}
+pre {
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow: auto;
+  background: #f5f7fa;
+  padding: 12px;
+  border-radius: 10px;
+}
+.grid.even {
+  align-items: stretch;
+}
+.explanation {
+  padding: 16px 20px;
+  gap: 22px;
+  margin-bottom: 20px;
+}
+.explanation p,
+.rank .foot {
+  font-size: 12.5px;
+  margin: 0;
+}
+.chips,
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #f1f3f7;
+  padding: 4px;
+  border-radius: 10px;
+}
+.chips button,
+.flow button {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #606b7c;
+  border-radius: 7px;
+}
+.chips button.on,
+.flow button.on {
+  color: #272d3c;
+  background: white;
+  box-shadow: 0 1px 4px #14192d19;
+}
+.chips button.on {
+  color: var(--tone);
+}
+.agentTitle h3 {
+  font-weight: 650;
+  font-size: 15px;
+}
+.rank .agentTitle h3 {
+  font-size: 18px;
+}
+.summaryBand {
+  padding: 17px 20px;
+}
+.summaryBand div {
+  display: grid;
+  gap: 5px;
+}
+.summaryBand span {
+  font-size: 12px;
+  font-weight: 540;
+}
+.summaryBand b {
+  font-size: 20px;
+  letter-spacing: -0.65px;
+}
+.summaryBand small {
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 560;
+}
+.summaryBand svg {
+  opacity: 0.6;
+  width: 18px;
+}
+.rank .options {
+  margin: 18px 0 12px;
+  flex-wrap: wrap;
+}
+.rank .search input:not([type='checkbox']) {
+  width: 74px;
+}
+.scrollRank {
+  max-height: 390px;
+  min-height: 110px;
+}
+.scrollRank,
+.inset .tableWrap {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.scrollRank tr {
+  cursor: pointer;
+}
+.scrollRank tr.best,
+.scrollRank tbody tr:hover {
+  background: var(--tint);
+}
+.scrollRank tr.best td {
+  color: var(--tone);
+  font-weight: 600;
+}
+.rank td,
+.rank th,
+.inset td,
+.inset th {
+  font-size: 12px;
+  padding: 12px;
+}
+.barCell {
+  justify-content: flex-end;
+  font-size: 12px;
+  flex-wrap: nowrap;
+}
+.bar {
+  background: #eff1f5;
+  border-radius: 7px;
+  height: 7px;
+  display: block;
+  flex: 1;
+  min-width: 50px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+  opacity: 0.48;
+  border-radius: inherit;
+}
+.best .bar i,
+.result .bar i {
+  opacity: 1;
+}
+.rank .foot {
+  margin: 13px 0 0;
+}
+.singleRank {
+  margin-bottom: 20px;
+}
+.singleRank .scrollRank {
+  max-height: 600px;
+}
+.journey {
+  margin: 22px 0 10px;
+  position: relative;
+  isolation: isolate;
+  flex-wrap: wrap;
+}
+.journey:before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 5px;
+  right: 56px;
+  height: 2px;
+  background: #d6d0fa;
+  z-index: -1;
+}
+.journey div {
+  display: grid;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.journey b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.journey div:before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #7050db;
+  box-shadow: 0 0 0 1px #a99aef;
+}
+.lab {
+  grid-template-columns: minmax(345px, 0.76fr) minmax(0, 1.5fr);
+}
+.lab h3,
+.sheet h3 {
+  margin: 20px 0 8px;
+}
+.lab form > .primary {
+  width: 100%;
+  margin-top: 15px;
+}
+.checks {
+  margin-bottom: 12px;
+}
+.checks label {
+  line-height: 1.4;
+}
+.figures {
+  padding: 16px 0;
+  flex-wrap: wrap;
+}
+.figures b {
+  display: block;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.chart {
+  width: 100%;
+  font-size: 12px;
+  fill: #6d7889;
+}
+.result {
+  --tone: #8069d5;
+}
+.result .bar {
+  min-width: 75px;
+}
+@media (min-width: 1550px) {
+  .cell {
+    height: 32px;
+  }
+  .ordersGrid {
+    max-height: 183px;
+  }
+  .stage {
+    padding: 21px 26px;
+  }
+  .breakdown {
+    margin: 0 26px 22px;
+  }
+  .mapBox {
+    min-height: 420px;
+  }
+}
+@media (max-width: 1160px) {
+  .shell {
+    width: 94%;
+  }
+  .nav {
+    gap: 32px;
+  }
+  .system > span {
+    display: none;
+  }
+  .system button.icon {
+    border: 0;
+    padding: 0;
+  }
+  .metrics > div {
+    gap: 10px;
+    padding: 0 15px;
+  }
+  .metrics > div > div span {
+    font-size: 12px;
+  }
+  .metrics strong {
+    font-size: 21px;
+  }
+  .legend {
+    gap: 10px 13px;
+    padding: 12px;
+  }
+  .overview {
+    grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr);
+  }
+  .grid {
+    gap: 15px;
+  }
+  .stage {
+    padding: 16px;
+  }
+  .rank,
+  .inset {
+    padding: 18px;
+  }
+  .explanation {
+    align-items: start;
+    flex-direction: column;
+    gap: 9px;
+  }
+}
+@media (max-width: 950px) {
+  .nav {
+    gap: 18px;
+  }
+  .nav .brand {
+    font-size: 18px;
+  }
+  .nav .brand svg {
+    width: 29px;
+  }
+  nav {
+    gap: 16px !important;
+  }
+  nav button {
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .system {
+    gap: 0;
+  }
+  .metrics {
+    padding: 16px 0;
+  }
+  .kpiIcon {
+    height: 32px;
+    width: 32px;
+    border-radius: 9px;
+  }
+  .kpiIcon svg {
+    width: 17px;
+  }
+  .metrics > div {
+    padding: 0 11px;
+  }
+  .metrics strong {
+    font-size: 19px;
+  }
+  .metrics > div > div span {
+    font-size: 11px;
+  }
+  .overview {
+    grid-template-columns: 1fr;
+  }
+  .grid.even,
+  .grid.lab {
+    grid-template-columns: 1fr;
+  }
+  .mapBox {
+    min-height: 390px;
+  }
+  .stage,
+  .stage + .stage {
+    padding: 15px 22px;
+  }
+  .ordersGrid {
+    gap: 6px;
+  }
+  .cell {
+    height: 31px;
+  }
+  .decisions {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+  }
+  .decisions .cardHead,
+  .decisions > .breakdown {
+    grid-column: 1/-1;
+  }
+  .decisions .stage + .stage {
+    border: 0;
+    margin: 0;
+    padding-left: 0;
+  }
+  .ridersGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cardHead {
+    padding: 12px 16px;
+  }
+  .routeLine {
+    min-height: 48px;
+  }
+  .pageTitle .subtitle {
+    gap: 6px;
+  }
+  .subtitle,
+  .stageText {
+    font-size: 11.5px;
+  }
+  .pageTitle {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .shell {
+    width: calc(100% - 32px);
+  }
+  .nav {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 0;
+    justify-content: space-between;
+    padding-top: 13px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px !important;
+    height: 50px;
+    overflow: auto;
+  }
+  nav button {
+    font-size: 12px;
+  }
+  nav svg {
+    display: none;
+  }
+  .system > span {
+    display: flex;
+    font-size: 11px;
+  }
+  .system {
+    gap: 14px;
+  }
+  main.shell {
+    padding-top: 20px;
+  }
+  .pageTitle {
+    margin-bottom: 16px;
+    gap: 14px;
+  }
+  .metrics {
+    grid-template-columns: repeat(5, 1fr);
+    padding: 14px 0;
+    gap: 0;
+    margin-bottom: 14px;
+  }
+  .metrics > div {
+    padding: 0 6px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .metrics > div > div {
+    gap: 5px;
+  }
+  .metrics strong {
+    font-size: 17px;
+  }
+  .metrics > div > div span {
+    font-size: 11px;
+  }
+  .kpiIcon {
+    height: 29px;
+    width: 29px;
+  }
+  .decisions {
+    display: flex;
+  }
+  .stage,
+  .stage + .stage {
+    padding: 17px;
+  }
+  .decisions .stage + .stage {
+    padding-left: 17px;
+    border-top: 1px solid var(--line);
+  }
+  .ridersGrid {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: 5px;
+  }
+  .cell {
+    height: 28px;
+  }
+  .ordersGrid {
+    gap: 4px;
+  }
+  .riderTile {
+    font-size: 11px;
+  }
+  .riderTile .row {
+    gap: 3px;
+  }
+  .riderTile small {
+    font-size: 10px;
+  }
+  .cardHead {
+    gap: 9px;
+    min-height: 55px;
+  }
+  .location {
+    padding-left: 8px;
+    font-size: 11px;
+  }
+  h2 {
+    font-size: 16px;
+  }
+  .legend {
+    font-size: 11px;
+  }
+  .mapBox {
+    min-height: 345px;
+  }
+  .routeLine {
+    padding: 12px 14px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .routeLine > span {
+    padding-left: 9px;
+    margin-left: 3px;
+  }
+  .records .cardHead .push {
+    margin: 10px 0 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .records .search {
+    flex: 1;
+  }
+  .tabs {
+    margin: -12px 0 -5px;
+  }
+  .flow {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .flow button {
+    flex: 1 0 40%;
+  }
+  .explanation,
+  .rank,
+  .inset {
+    padding: 16px;
+  }
+  .summaryBand {
+    padding: 13px;
+    gap: 8px;
+  }
+  .summaryBand small {
+    display: block;
+    font-size: 10px;
+  }
+  .summaryBand b {
+    font-size: 16px;
+  }
+  .chips button {
+    padding: 7px;
+  }
+  .rank .search {
+    width: 100%;
+  }
+  .rank .search input:not([type='checkbox']) {
+    width: 100%;
+  }
+  .journey:before {
+    display: none;
+  }
+  .controls button,
+  .controls select {
+    min-height: 35px;
+    height: 35px;
+    font-size: 12px;
+  }
+  .controls button {
+    padding: 0 10px;
+  }
+  .pageTitle .controls {
+    gap: 6px !important;
+  }
+  .dialog {
+    max-width: 96vw;
+  }
+  .sheet {
+    padding: 19px;
+  }
+}
+@media (max-width: 480px) {
+  .shell {
+    width: calc(100% - 24px);
+  }
+  nav {
+    gap: 13px !important;
+  }
+  nav button {
+    font-size: 11.5px;
+  }
+  .metrics > div {
+    padding: 0 3px;
+  }
+  .metrics > div > div span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 27px;
+    font-size: 10.5px;
+    line-height: 1.25;
+  }
+  .metrics strong {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .metrics > div {
+    gap: 5px;
+  }
+  .cardHead {
+    padding: 10px 13px;
+  }
+  .legend {
+    gap: 9px 15px;
+  }
+  .controls .separator {
+    display: none;
+  }
+  .pageTitle .controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .stage,
+  .stage + .stage {
+    padding: 14px;
+  }
+  .decisions .stage + .stage {
+    padding-left: 14px;
+  }
+  .key {
+    gap: 10px;
+    font-size: 10px;
+  }
+  .riderTile svg {
+    width: 14px;
+  }
+  .ordersGrid {
+    gap: 3px;
+  }
+  .cell {
+    font-size: 11px;
+  }
+  .stageText {
+    font-size: 11.5px;
+  }
+  .mapBox {
+    min-height: 300px;
+  }
+  .mapPill {
+    top: 9px;
+    left: 9px;
+  }
+  .mapZoom {
+    right: 8px;
+  }
+  .location {
+    display: none;
+  }
+  .formGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+.compact {
+  display: none;
+}
+.picked small {
+  font-size: 12px;
+  font-weight: 570;
+}
+dialog.wide {
+  max-width: min(94vw, 550px);
+}
+.walk .ordersGrid {
+  margin: 16px 0;
+  max-height: 238px;
+}
+.walk .cell {
+  display: grid;
+  place-items: center;
+}
+.walk .progress {
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+  margin: 0 0 23px;
+  isolation: isolate;
+}
+.walk .progress:after {
+  position: absolute;
+  content: '';
+  height: 2px;
+  background: var(--line);
+  left: 0;
+  right: 0;
+  top: 15px;
+  z-index: -1;
+}
+.progress button {
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  color: var(--muted);
+}
+.progress .current,
+.progress .current:hover:not(:disabled) {
+  color: white;
+  background: var(--tone);
+  border-color: var(--tone);
+  box-shadow: 0 0 0 4px var(--tint);
+}
+.walk .row h2 {
+  font-size: 17px;
+}
+.walk .primary {
+  background: var(--tone);
+  border-color: var(--tone);
+  padding: 0 14px;
+}
+.walk .primary:hover:not(:disabled) {
+  background: var(--tone);
+  border-color: var(--tone);
+  filter: brightness(0.92);
+}
+.walk p strong,
+.walkList strong,
+.race > div:first-child {
+  color: var(--tone);
+}
+.walkList {
+  max-height: 230px;
+  overflow: auto;
+}
+.race > div {
+  padding: 12px 0 7px;
+  font-size: 13px;
+}
+.race > div span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.shareTrack {
+  border-radius: 4px;
+  margin: 7px 0;
+  height: 6px;
+  background: #edf0f5;
+  overflow: hidden;
+}
+.shareTrack i {
+  display: block;
+  background: var(--tone);
+  height: 100%;
+  border-radius: inherit;
+  opacity: 0.55;
+}
+.race > div:first-child .shareTrack i {
+  opacity: 1;
+}
+.walk .detailBanner {
+  font-size: 13px;
+}
+@media (max-width: 950px) {
+  .compact {
+    display: flex;
+    margin-bottom: 13px;
+    background: #e9ecf1;
+  }
+  .compact button {
+    flex: 1;
+    gap: 7px;
+  }
+  .overview.show-decisions .mapCard,
+  .overview.show-map .decisions {
+    display: none;
+  }
+  .overview.show-map .decisions.empty {
+    display: none;
+  }
+  .decisions .tag {
+    white-space: nowrap;
+  }
+  .decisions .agentTitle {
+    flex-wrap: wrap;
+  }
+  .decisions .agentTitle h3 {
+    font-size: 14px;
+  }
+  .decisions .picked small {
+    font-size: 11px;
+  }
+}
+@media (min-width: 761px) and (max-width: 950px) {
+  .decisions {
+    grid-template-columns: 1.28fr 1fr;
+  }
+  .decisions .stage + .stage {
+    border-left: 1px solid var(--line);
+    padding: 15px;
+  }
+  .stage {
+    padding: 15px;
+  }
+  .ordersGrid {
+    gap: 4px;
+  }
+  .riderTile {
+    height: 55px;
+  }
+}
+@media (max-width: 480px) {
+  .walk .race span {
+    font-size: 11px;
+  }
+  .walk .row.split button {
+    font-size: 12px;
+  }
+  .walk .primary {
+    padding: 0 9px;
+  }
+  .walk .ordersGrid .cell {
+    height: 26px;
+  }
+  .walk .detailBanner {
+    gap: 5px;
+    padding: 12px;
+  }
+}

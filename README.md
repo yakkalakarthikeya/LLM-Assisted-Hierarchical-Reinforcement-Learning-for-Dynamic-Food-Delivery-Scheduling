@@ -6,7 +6,7 @@ A local, CPU-compatible research simulator and operations workspace. The default
 
 ## Start on Windows 11
 
-Use 64-bit Python 3.11 or another version supported by your PyTorch installation. From PowerShell in the project directory run
+Use 64-bit Python 3.11 or another version supported by your PyTorch installation, plus Node.js 22.12 or newer with npm. From PowerShell in the project directory run
 
 ~~~powershell
 py -3.11 -m venv .venv
@@ -15,6 +15,18 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe scripts/launch_dashboard.py
 ~~~
+
+The launcher builds the React app with Vite and serves it alongside the Python API at [localhost port 8501](http://127.0.0.1:8501). The first build runs `npm ci` and needs internet access. Following launches reuse the build until the source changes. Use `--port 8517` to choose another port, `--no-browser` to skip opening a tab, or `--build` to rebuild. Stop the local server with Ctrl+C.
+
+## Present the two agents
+
+1. Open **Simulation**. The default teaching scenario uses 50 simultaneous orders, five riders and seed 103. It sets strict deadlines of 18–40 minutes. Normal demand and the other scenarios retain their staggered arrivals. Use **Configure** to switch.
+2. Select **Walk through decision**. Follow the queue mask, order scores, rider eligibility and rider scores. An order needs at least one available rider who can finish within its delivery limit. Each hierarchical actor takes the highest probability among eligible candidates during replay.
+3. Select a striped order to compare its earliest possible finish with the limit. Select a rider to see travel distance, pickup wait, prior assignments and availability. **See rankings** opens the full comparison. Near-equal scores are shown with extra precision. A policy probability is neither a forecast of delivery success nor a measure of feature importance.
+4. Use the arrows for one dispatch at a time. The queue and rider cards describe the instant before the assignment. The map and remaining totals include it. Multiple riders can be assigned at the same simulated second. The clock shows minutes and seconds.
+5. Press **Play** to follow the computed episode, including road travel, pickup, delivery and expiry. On smaller screens, switch between **Decisions** and **Delivery map**. The map labels riders as R01, R02 and so on, corresponding to V1, V2 in the simulator. Restaurant IDs retain their original numbering.
+
+The local Flask API computes an episode when you load a configuration. React replays its recorded decisions, route points, segment lengths and event times. Each decision uses only the state available at dispatch. The explorer also lets you review the recorded final outcome. The batch example is separate from the nine research scenarios and does not change their training or evaluation defaults.
 
 The commands below use `python` for the environment's interpreter. CPU is the default in the lab. For NVIDIA acceleration, install a compatible CUDA-enabled PyTorch build using the official PyTorch installation instructions, then install the project dependencies. Check availability with
 
@@ -29,6 +41,8 @@ The repository includes `data/hyderabad/hitec_madhapur.osm.json` and its metadat
 The map contains real OSM road geometry. NetworkX builds a directed graph from OSM ways, filters explicit private or prohibited access, and respects common one-way tags. The largest strongly connected component supplies reachable locations. Restaurants, customers and riders are synthetic entities sampled at graph nodes. Their locations do not represent verified businesses.
 
 The map is rendered locally from cached vector roads. It supports pan, zoom, layers, route highlighting and animated rider movement. It needs no map tiles or internet after installation. The map attribution links to [OpenStreetMap copyright](https://www.openstreetmap.org/copyright). The data is available under the ODbL. See the [Overpass QL documentation](https://wiki.openstreetmap.org/wiki/OverpassQL) for the extract format.
+
+The optional `data/hyderabad/context.json` contains a wider OSM backdrop with streets, land cover, water and place labels. Refresh it with `python scripts/cache_map_context.py`. Only the bounded routing graph determines travel and valid locations. Toggle **Layers → Boundary** to see the operational area. Restart the local server after refreshing the map.
 
 To download a missing cache or intentionally refresh it
 
@@ -58,7 +72,7 @@ Operational messages ──> validated context interpreter
                             |
                  joint PPO training / evaluation
                             |
-               local operations and research workspace
+                  Flask API and React dashboard
 ~~~
 
 The simulator, CLI, dashboard and training use the same route estimator and state builder. A single joint likelihood ratio trains both actors with a shared critic. The single-pair PPO and numerical-only and no-scarcity variants remain available. Legacy grid simulations are available through `simulation.network: grid` for regression work. Grid checkpoints cannot be used with the Hyderabad map.
@@ -94,12 +108,14 @@ API requests may incur charges. Configure the endpoint, model, timeout and input
 python scripts/launch_dashboard.py
 ~~~
 
-- **Live city simulation** provides start, pause, resume and reset controls, speed selection, KPI cards, an interactive road map, event stream and filterable orders. Select an order to highlight its route.
-- **AI decision inspector** shows the recorded context source, validation, candidate masks, selected actions, actual policy probabilities when available, predicted and actual completion, and transition reward components. Probabilities do not establish causal explanations.
-- **RL training lab** starts local background training, stops it at a safe checkpoint, resumes from an optimizer-bearing checkpoint, loads models for live use and copies checkpoints. It displays real update and episode logs. Both hierarchical actors share each PPO update.
-- **Research evaluation** runs background comparisons on matched seeds, supports custom operating conditions, displays recorded charts and confidence intervals, and exports CSV and a Markdown report. Results from legacy grid runs are excluded.
+- **Simulation** provides playback and reset controls, individual dispatch steps, a route map, an event stream and filterable orders.
+- **Decision explorer** shows the recorded context source, validation, candidate masks, selected actions, actual policy probabilities when available, predicted and actual completion, and transition reward components. Single PPO chooses a pair. Its order probabilities are marginal totals. Rule-based schedulers have no PPO scores.
+- **Training lab** starts local background training, stops it at a safe checkpoint, resumes from an optimizer-bearing checkpoint, loads models for live use and copies checkpoints. It displays real update and episode logs. Both hierarchical actors share each PPO update.
+- **Research** runs background comparisons on matched seeds, supports custom operating conditions, displays recorded charts and confidence intervals, and exports CSV and a Markdown report. Results from legacy grid runs are excluded.
 
 Training and evaluation jobs save their configuration and process log under `logs/jobs`. The local process continues if you navigate between pages. If the browser session is lost, the training job's `.stop` file can be created at the path shown by the job configuration directory to request a safe stop. Checkpoint writes are atomic.
+
+For frontend development, run the launcher on its default port, then run `npm --prefix frontend run dev` in a second terminal. The Vite development server proxies API calls to port 8501. Use `npm --prefix frontend test` to test playback and `python scripts/check_dashboard_server.py` to check the built app and API.
 
 ## Train and resume
 
@@ -163,6 +179,7 @@ The synthetic text signal is correlated with hidden customer delay sensitivity. 
 - `agents` contains masked policies and PPO updates.
 - `baselines` contains conventional schedulers.
 - `training` contains jobs, checkpoints, evaluation and statistics.
-- `visualization` contains the four workspace pages, map renderer and plots.
+- `visualization` contains the local API, decision capture, map serialization and research plots.
+- `frontend/src` contains the React pages, walkthrough, road map and replay controls.
 - `tests` exercises the simulator, real road graph, training and UI.
 # LLM-Assisted-Hierarchical-Reinforcement-Learning-for-Dynamic-Food-Delivery-Scheduling

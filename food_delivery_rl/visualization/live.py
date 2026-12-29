@@ -1,7 +1,6 @@
 """A clocked view over the same event-driven simulator used in training."""
 import time
-from dataclasses import asdict
-from ..scheduling.state import StateBuilder
+from ..scheduling.state import StateBuilder, ORDER_NAMES, RIDER_NAMES, GLOBAL_NAMES
 from ..training.runner import LearnedScheduler
 from ..simulator.environment import DeliveryEnvironment
 
@@ -15,20 +14,36 @@ def inspect_choice(env, scheduler):
     op, rp = (None, None)
     if isinstance(scheduler, LearnedScheduler):
         op, rp = scheduler.policy.probabilities(obs, i)
-    candidates = [dict(id=o.id, age=round(env.now-o.arrival, 2),
-                       deadline=round(o.deadline, 2), feasible=bool(obs.order_mask[k]),
-                       feasible_riders=int(obs.mask[k].sum()),
-                       probability=float(op[k]) if op is not None else None)
-                  for k, o in enumerate(obs.orders)]
+    candidates = []
+    for k, o in enumerate(obs.orders):
+        eligible = [r.id for index, r in enumerate(obs.riders) if obs.mask[k, index]]
+        fastest = min((env.engine.estimate(o, r, env.now).route.finish
+                       for r in obs.riders if r.available), default=None)
+        candidates.append(dict(
+            id=o.id, age=env.now-o.arrival, deadline=o.deadline, remaining=o.remaining_prep(env.now),
+            best_finish=fastest, limit=o.deadline + env.config.simulation.max_lateness,
+            restaurant=o.restaurant.id, feasible=bool(eligible), eligible=eligible,
+            feasible_riders=len(eligible), inputs=dict(zip(ORDER_NAMES, obs.order_features[k].tolist())),
+            probability=float(op[k]) if op is not None else None))
     riders = []
     for k, rider in enumerate(obs.riders):
         route = env.engine.estimate(order, rider, env.now).route
+        reason = (None if obs.mask[i,k] else "Offline" if rider.state == "offline" else
+                  "Busy" if not rider.available else "Past delivery limit")
         riders.append(dict(id=rider.id, available=rider.available, feasible=bool(obs.mask[i,k]),
+                           reason=reason, workload=rider.workload, state=rider.state,
+                           inputs=dict(zip(RIDER_NAMES, obs.rider_features[i,k].tolist())),
+                           pickup_km=route.approach_distance if route else None,
+                           approach=route.pickup_arrival-env.now if route else None,
+                           wait=route.pickup-route.pickup_arrival if route else None,
+                           eta=route.finish-env.now if route else None,
+                           available_in=env.projected_available_at(rider)-env.now,
                            distance_km=round(route.distance, 2) if route else None,
                            completion=round(route.finish, 2) if route else None,
                            probability=float(rp[k]) if rp is not None else None))
     details.update(inspection=dict(
         scheduler=type(scheduler).__name__, orders=candidates, riders=riders,
+        global_inputs=dict(zip(GLOBAL_NAMES, obs.global_features.tolist())),
         context=env.interpreter.records.get(order_id, {}),
         selected_order_probability=float(op[i]) if op is not None else None,
         selected_rider_probability=float(rp[j]) if rp is not None else None,
