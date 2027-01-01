@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from flask import Flask, request, send_from_directory, send_file
 from werkzeug.exceptions import HTTPException
 from ..config import STANDARD_SCENARIOS, config_from_dict, load_config
+from ..scheduling.state import STATE_VERSION
 from ..training.evaluate import LEARNED
 from ..training.jobs import ROOT, start_job, copy_checkpoint
 from .episode import DEFAULTS, MODES, SCENARIOS, episode, geography, number, simulation_config
@@ -61,10 +62,11 @@ def payload():
 def read_model(path, modified):
     import torch
     obj = torch.load(path, weights_only=True, map_location="cpu")
-    if obj["config"]["simulation"].get("network") != "hyderabad" or obj["mode"] not in LEARNED:
+    if (obj.get("state_version") != STATE_VERSION
+            or obj["config"]["simulation"].get("network") != "hyderabad" or obj["mode"] not in LEARNED):
         return None
     return dict(name=path.name, mode=obj["mode"], steps=obj["steps"], config=obj["config"],
-                resume=bool(obj.get("optimizer") and obj.get("state_version") == 2),
+                resume=bool(obj.get("optimizer")),
                 seed=obj.get("metadata", {}).get("run_seed", 0))
 
 
@@ -83,7 +85,7 @@ def models():
 def resolve_model(mode, name=None):
     if mode not in LEARNED:
         return None
-    name = name or f"hyderabad_{mode}.pt"
+    name = name or f"hyderabad_reservations_{mode}.pt"
     if models().get(name, {}).get("mode") != mode:
         raise ValueError(f"Choose a Hyderabad checkpoint for {mode}.")
     return ROOT / "checkpoints" / name
@@ -100,7 +102,7 @@ def logs():
 
 def runs():
     result = {}
-    for path in [EXAMPLE, *(ROOT/"results").glob("*")]:
+    for path in [EXAMPLE, ROOT/"examples/hyderabad_study", *(ROOT/"results").glob("*")]:
         try:
             if (path/"summary.csv").exists() and (path/"episodes.csv").exists():
                 meta = json.loads((path/"metadata.json").read_text(encoding="utf-8"))
@@ -161,7 +163,7 @@ def results(name):
 
 @app.get("/api/results/<name>/<filename>")
 def download(name, filename):
-    if filename not in ("episodes.csv", "summary.csv", "paired_tests.csv"):
+    if filename not in ("episodes.csv", "summary.csv", "paired_tests.csv", "guardrails.csv", "report.md"):
         raise ValueError("Unknown export")
     return send_file(runs()[name]/filename, as_attachment=True)
 

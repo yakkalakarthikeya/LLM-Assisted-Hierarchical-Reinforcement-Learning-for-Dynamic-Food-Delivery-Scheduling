@@ -9,7 +9,7 @@ from food_delivery_rl.llm.interpreter import ContextInterpreter
 from food_delivery_rl.llm.schema import validate
 
 def valid():
-    return dict(order_id="O", contextual_urgency=.8, delay_risk=.4, pickup_disruption=.2,
+    return dict(order_id="O", delay_risk=.4, pickup_disruption=.2,
                 exception_flag=1, confidence=.9, summary="Kitchen delay.")
 
 class LLMTests(unittest.TestCase):
@@ -23,9 +23,10 @@ class LLMTests(unittest.TestCase):
 
     def test_fallback_and_neutral(self):
         interp = ContextInterpreter(LLMConfig())
-        ctx = interp.interpret("O", ["Customer urgently needs this order."])
+        ctx = interp.interpret("O", ["Restaurant kitchen is overloaded."])
         self.assertEqual(ctx.source, "fallback")
-        self.assertGreater(ctx.contextual_urgency, .5)
+        self.assertGreater(ctx.delay_risk, .5)
+        self.assertEqual(interp.interpret("P", ["Customer urgently needs this order."]).delay_risk, .15)
         self.assertEqual(ContextInterpreter(LLMConfig(mode="neutral")).interpret("O", []).confidence, 0)
 
     def test_api_cache_and_invalid_response(self):

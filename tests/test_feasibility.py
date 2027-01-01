@@ -18,10 +18,9 @@ class FeasibilityTests(unittest.TestCase):
         self.assertEqual(result.route.pickup, 10)
         self.assertEqual(result.route.finish, 13)
 
-    def test_mask_deadline_busy_empty(self):
+    def test_deadline_is_a_target_and_busy_rider_without_trip_is_masked(self):
         self.order.deadline = 0
-        self.cfg.max_lateness = 0
-        self.assertFalse(self.engine.estimate(self.order, self.rider, 0).feasible)
+        self.assertTrue(self.engine.estimate(self.order, self.rider, 0).feasible)
         self.rider.state = "delivering"
         self.assertIsNone(self.engine.estimate(self.order, self.rider, 0).route)
         self.assertEqual(self.engine.matrix([], [self.rider], 0).shape, (0, 1))

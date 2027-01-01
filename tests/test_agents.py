@@ -26,7 +26,7 @@ class AgentTests(unittest.TestCase):
         scarce = StateBuilder(include_scarcity=False).build(env)
         np.testing.assert_array_equal(full.mask, numeric.mask)
         np.testing.assert_array_equal(full.mask, scarce.mask)
-        self.assertTrue(np.all(numeric.order_features[:, -5:] == 0))
+        self.assertTrue(np.all(numeric.order_features[:, ORDER_NAMES.index("delay_risk"):] == 0))
         self.assertTrue(np.all(scarce.order_features[:, ORDER_NAMES.index("conflict")] == 0))
         self.assertEqual(scarce.global_features[GLOBAL_NAMES.index("busy_fraction")], 0)
 

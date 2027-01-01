@@ -1,0 +1,321 @@
+% Updated project review in the format of RL_ZEROTH_REVIEW.pdf.
+% Compile with pdfLaTeX (Overleaf) or Tectonic. No external assets are required.
+% Edit the team, affiliation, and review date below.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{booktabs,tabularx,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\setbeameroption{hide notes}
+
+\newcommand{\ReviewTeam}{Project Team}
+\newcommand{\ReviewDepartment}{Department of Artificial Intelligence and Data Science}
+\newcommand{\ReviewSchool}{Amrita School of AI}
+\newcommand{\ReviewDate}{Project Review -- December 2026}
+
+\definecolor{ReviewTeal}{HTML}{006773}
+\definecolor{ReviewPale}{HTML}{E2F3F4}
+\definecolor{ReviewRed}{HTML}{AA2528}
+\definecolor{ReviewRose}{HTML}{F9E9E8}
+\definecolor{ReviewInk}{HTML}{182B33}
+\definecolor{ReviewMuted}{HTML}{4B626B}
+
+\setbeamercolor{normal text}{fg=ReviewInk,bg=white}
+\setbeamercolor{structure}{fg=ReviewTeal}
+\setbeamercolor{frametitle}{fg=white,bg=ReviewTeal}
+\setbeamercolor{cover banner}{fg=white,bg=ReviewTeal}
+\setbeamercolor{block title}{fg=white,bg=ReviewTeal}
+\setbeamercolor{block body}{fg=ReviewInk,bg=ReviewPale}
+\setbeamercolor{block title alerted}{fg=white,bg=ReviewRed}
+\setbeamercolor{block body alerted}{fg=ReviewInk,bg=ReviewRose}
+\setbeamercolor{footline}{fg=ReviewMuted}
+\setbeamerfont{frametitle}{size=\large,series=\mdseries}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+\setbeamerfont{block title alerted}{size=\small,series=\bfseries}
+\setbeamersize{text margin left=5mm,text margin right=5mm}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[circle]
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1ex,rightskip=3mm]{footline}%
+    \hfill\scriptsize\insertframenumber{} / \inserttotalframenumber
+  \end{beamercolorbox}}
+\newcommand{\sourcecaption}[1]{\par\smallskip{\scriptsize\color{ReviewMuted}#1}}
+\newcommand{\measured}[2]{#1 & #2\%\\}
+\tikzset{
+  process/.style={rounded corners=2pt,draw=ReviewTeal,fill=ReviewPale,
+    align=center,font=\scriptsize,minimum height=9mm,inner xsep=2pt},
+  actor/.style={process,draw=ReviewMuted,fill=white},
+  routearrow/.style={-{Stealth[length=1.7mm]},ReviewTeal,semithick}
+}
+
+\title{LLM-Assisted Hierarchical Reinforcement Learning\\
+  for Dynamic Order Dispatch and Rider Assignment}
+\subtitle{Hyderabad Road-Network Simulation and Benchmark}
+\author{\ReviewTeam}
+\institute{\ReviewDepartment\\\ReviewSchool}
+\date{\ReviewDate}
+
+\begin{document}
+
+% 1 / 10 -- Title
+\begin{frame}
+  \centering
+  \begin{beamercolorbox}[wd=\textwidth,sep=3mm,center,rounded=true]{cover banner}
+    {\large\bfseries\inserttitle\par}
+    \vspace{1.5mm}
+    {\small\insertsubtitle\par}
+  \end{beamercolorbox}
+  \vspace{6mm}
+  {\normalsize\insertauthor\par}
+  \vspace{2mm}
+  {\footnotesize\insertinstitute\par}
+  \vspace{4mm}
+  {\small\insertdate\par}
+\end{frame}
+
+% 2 / 10 -- Background and problem
+\begin{frame}{Problem Background and Motivation}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.52\textwidth}
+      \begin{block}{Dispatch setting}
+        Restaurants receive orders with different deadlines, prep times and delivery locations.
+        \begin{itemize}
+          \item Traffic changes pickup and delivery times.
+          \item Riders differ in location, workload and availability.
+          \item Operational notes can indicate urgency or a pickup disruption.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{.45\textwidth}
+      \begin{block}{Core decisions}
+        \begin{enumerate}
+          \item Which eligible order should go next?
+          \item Which rider can deliver it?
+        \end{enumerate}
+      \end{block}
+      \begin{alertblock}{Why it is difficult}
+        Committing a rider now changes which orders can be served later, especially under tight deadlines or rider shortages.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 3 / 10 -- Aim and objectives
+\begin{frame}{Project Aim, Objectives, and Proposed Solution}
+  \small
+  \begin{block}{Aim}
+    Test whether two-stage Proximal Policy Optimization (PPO) and context extracted from notes improve on-time delivery coverage on a Hyderabad road network.
+  \end{block}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.47\textwidth}
+      \textbf{Objectives}
+      \begin{itemize}
+        \item Enforce route, deadline and rider constraints.
+        \item Make order and rider rankings inspectable.
+        \item Measure on-time coverage across all offered orders, including unserved orders.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.49\textwidth}
+      \textbf{Implemented solution}
+      \begin{itemize}
+        \item Train two actors with a shared critic.
+        \item Compare numerical, keyword and Qwen context inputs under the same conditions.
+        \item Evaluate against flat PPO, greedy dispatch and rolling matching.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 4 / 10 -- Architecture
+\begin{frame}{System Architecture: LLM and Two PPO Actors}
+  \small
+  \centering
+  \begin{tikzpicture}[node distance=5mm]
+    \node[process,text width=26mm] (state) {OSM road graph,\\orders and riders};
+    \node[process,text width=26mm,right=of state] (sim) {Event simulator\\and route estimator};
+    \node[process,text width=26mm,right=of sim] (mask) {Numerical state\\and feasibility masks};
+    \node[actor,text width=25mm,right=of mask] (order) {Agent 1\\Select order};
+    \node[process,text width=26mm,below=of state] (notes) {Customer, restaurant\\and operations notes};
+    \node[process,text width=26mm,below=of sim] (context) {Qwen or keywords\\Validated context};
+    \node[process,text width=26mm,below=of mask] (execute) {Execute route\\Update shared reward};
+    \node[actor,text width=25mm,below=of order] (rider) {Agent 2\\Assign rider};
+    \draw[routearrow] (state)--(sim);
+    \draw[routearrow] (sim)--(mask);
+    \draw[routearrow] (mask)--(order);
+    \draw[routearrow] (notes)--(context);
+    \draw[routearrow] (context.north east)--(mask.south west);
+    \draw[routearrow] (order)--(rider);
+    \draw[routearrow] (rider)--(execute);
+  \end{tikzpicture}
+  \par\smallskip
+  \begin{block}{How the components coordinate}
+    Context scores feed the policy state. Agent 1 selects an order with at least one feasible rider. Agent 2 selects a rider for that order. The committed assignment generates a joint training reward.
+  \end{block}
+\end{frame}
+
+% 5 / 10 -- LLM role, real score, and validation
+\begin{frame}{Role of the LLM: Contextual Order Priority}
+  \small
+  Qwen2.5-VL-3B reads operational notes in text mode. The prompt asks it to score the strength of the signals supported by the text.
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.51\textwidth}
+      \begin{block}{Numerical inputs to PPO}
+        Validated JSON supplies urgency, delay risk, pickup disruption and confidence on a 0--1 scale, plus a binary exception flag. A short summary is available for inspection.
+      \end{block}
+      \textbf{Recorded benchmark example}\\
+      \emph{Customer reports two earlier delays and urgently needs this order.}\\
+      Qwen urgency $=0.90$.
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \begin{alertblock}{Validation and latency}
+        Validate the schema and score ranges. Use keyword fallback in ordinary operation if model output is unavailable. The benchmark used a strict cache for all 32 note bundles. Extraction took 5.58 s at p95 during cache creation.
+      \end{alertblock}
+      The urgency score is a model judgment. The simulator supplies deadlines and travel estimates.
+    \end{column}
+  \end{columns}
+  \sourcecaption{Source: Hyderabad study context archive. The dashboard demo uses the keyword interpreter.}
+  \note{At the 0.70 diagnostic cutoff, Qwen identified intended urgency on 19 of 32 bundles, compared with 21 of 32 for the keyword rules. The raw value is an input to PPO. The cutoff does not choose the next order.}
+\end{frame}
+
+% 6 / 10 -- Coordination and replay
+\begin{frame}{Hierarchical PPO: Order Selection and Rider Assignment}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \begin{block}{Agent 1: Order selection}
+        Ranks eligible orders using deadline slack, estimated preparation and delivery, queue state and context. Orders without a feasible rider are masked.
+      \end{block}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{block}{Agent 2: Rider assignment}
+        Ranks feasible riders for the selected order using pickup route, estimated finish and workload. Both actors share one critic and joint PPO update.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \begin{block}{Dashboard replay: 50 waiting orders and five riders}
+    {\footnotesize
+    \begin{tabularx}{\linewidth}{@{}X r r r@{}}
+      \textbf{Order} & \textbf{Due in} & \textbf{Best ETA} & \textbf{Agent 1 probability}\\
+      \midrule
+      \#12, normal and selected & 21.61 min & 13.13 min & \textbf{2.20952\%}\\
+      \#49, urgent and eligible & 19.75 min & 11.16 min & 2.20659\%\\
+    \end{tabularx}}
+    \par\smallskip
+    Agent 1 ranked 46 eligible orders. Agent 2 assigned rider R01 to \#12.
+  \end{block}
+  \sourcecaption{Source: default dashboard replay, seed 103, decision 1.}
+  \note{The joint policy factorizes as the order probability times the rider probability conditional on that order. The clipped update uses their summed log probabilities. Flat PPO scores eligible pairs with one actor.}
+\end{frame}
+
+% 7 / 10 -- Operational workflow
+\begin{frame}{Workflow, Simulator, and Learning Process}
+  \small
+  \begin{enumerate}
+    \item Load directed OpenStreetMap roads in HITEC City and Madhapur and generate seeded demand.
+    \item Update rider positions, restaurant preparation and traffic from the event queue.
+    \item Read the validated context features and estimate pickup and delivery routes.
+    \item Check rider availability, pickup distance, workload and deadline allowance.
+    \item Select an eligible order, assign a feasible rider and execute pickup and delivery.
+    \item Record reward and metrics. Use rollouts to estimate advantages and update both actors.
+  \end{enumerate}
+  \begin{block}{Feasibility and empty actions}
+    The study allows one active trip per rider, caps pickup travel at 7 km and caps workload at 18 trips per rider per episode. If the mask is empty, advance to the next event or recheck. Count expired orders as unserved.
+  \end{block}
+  \sourcecaption{Road geometry from OpenStreetMap contributors. Demand, preparation and traffic are simulated.}
+  \note{Riders may approach a restaurant before the order is ready. Pickup occurs at the later of food readiness and rider arrival, so the estimated finish includes the possible wait. Clock events also include outages, scheduled arrivals and deadlines.}
+\end{frame}
+
+% 8 / 10 -- Reward and success criteria
+\begin{frame}{Reward Design and Research Criteria}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\textwidth}
+      \begin{block}{Default penalty weights}
+        \begin{tabularx}{\linewidth}{@{}X r@{}}
+          \textbf{Ledger component} & \textbf{Weight}\\
+          \midrule
+          Time open / waiting for dispatch & $1 / 0.5$\\
+          Overdue time / late delivery & $2 / 1$\\
+          Travel distance & $0.35$\\
+          Unserved / invalid assignment & $12 / 5$\\
+          Workload imbalance & $0.30$\\
+        \end{tabularx}
+      \end{block}
+      Time is scaled by 15 minutes and distance by 5 km. Both actors use the same ledger change divided by episode order count.
+    \end{column}
+    \begin{column}{.47\textwidth}
+      \begin{block}{Primary outcome and targets}
+        On-time deliveries divided by all offered orders. Require at least +1 percentage point for the hierarchy and context comparisons and +2 points over rolling matching.
+      \end{block}
+      \begin{alertblock}{Test and guardrails}
+        The 95\% interval lower bound must reach the target and Holm-adjusted $p<0.05$. Matching comparisons also check unserved cohorts, distance, workload, invalid actions and latency.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \sourcecaption{Source: study protocol and default reward configuration.}
+\end{frame}
+
+% 9 / 10 -- Matched experiments and measured results
+\begin{frame}{Experiments, Baselines, and Results}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.52\textwidth}
+      {\footnotesize
+      \begin{tabularx}{\linewidth}{@{}X r@{}}
+        \toprule
+        \textbf{Scheduler} & \textbf{On-time}\\
+        \midrule
+        \measured{\textbf{Rolling matching}}{59.75}
+        \measured{Greedy}{58.59}
+        \measured{Keyword hierarchical PPO}{45.12}
+        \measured{Keyword hierarchy without scarcity}{44.68}
+        \measured{Numerical hierarchy}{40.58}
+        \measured{Flat PPO with keywords}{38.44}
+        \measured{Qwen hierarchical PPO}{37.68}
+        \measured{Fixed urgency}{32.71}
+        \measured{First come, first served}{28.89}
+        \measured{Earliest deadline first}{25.26}
+        \bottomrule
+      \end{tabularx}}
+    \end{column}
+    \begin{column}{.45\textwidth}
+      \textbf{Matched evaluation}\par\smallskip
+      5,400 episodes across 9 scenarios and 20 held-out seeds. Each PPO variant had 5 independent training seeds and 2,048 dispatch steps per model.\par\smallskip
+      \textbf{Statistical checks}\par\smallskip
+      Paired sign-flip tests with Holm correction. Confidence intervals resampled training and test seed blocks.\par\smallskip
+      \textbf{Qwen versus keywords}\par\smallskip
+      $-7.44$ percentage points, with a 95\% interval of $-17.85$ to $+3.42$.
+    \end{column}
+  \end{columns}
+  \sourcecaption{Source: matched Hyderabad dispatch study. The study logged zero invalid assignments.}
+\end{frame}
+
+% 10 / 10 -- Implemented stack and conclusion
+\begin{frame}{Implementation, Software Stack, and Conclusion}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \textbf{Implemented stack}
+      \begin{itemize}
+        \item Python simulator and PyTorch PPO
+        \item Qwen through llama.cpp, with validated JSON and cached context
+        \item Flask API and React dashboard
+      \end{itemize}
+      \textbf{Dashboard views}\par\smallskip
+      Simulation, Decisions, Training Lab and Research.\par\smallskip
+      {\scriptsize\texttt{python scripts/launch\_dashboard.py}}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{block}{What the study found}
+        Rolling matching led at 59.75\% on-time coverage. The hierarchy and Qwen context missed their prespecified improvement criteria.
+      \end{block}
+      \begin{alertblock}{Next validation step}
+        Calibrate demand, traffic and preparation using real delivery records and evaluate in a field trial.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \note{The local dashboard replays routes and rankings, manages resumable checkpoints and exports study results. See README.md for setup, docs/research\_study.md for the protocol, and examples/hyderabad\_study/report.md for all paired contrasts and the guardrail outcomes.}
+\end{frame}
+
+\end{document}

@@ -5,9 +5,9 @@ from ..scheduling.state import StateBuilder, ORDER_NAMES, RIDER_NAMES
 
 class LearnedScheduler:
     def __init__(self, policy, include_context=True, deterministic=True, include_scarcity=True,
-                 network_kind=None, legacy_features=False, training_provenance=None):
+                 network_kind=None, training_provenance=None):
         self.policy = policy
-        self.builder = StateBuilder(include_context, include_scarcity, legacy_features)
+        self.builder = StateBuilder(include_context, include_scarcity)
         self.deterministic = deterministic
         self.network_kind = network_kind
         self.training_provenance = training_provenance

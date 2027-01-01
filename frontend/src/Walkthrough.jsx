@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowRight, ArrowLeft, Check, Bike, Store, MapPin } from 'lucide-react'
-import { Modal } from './ui'
-import { amount, clock, oid, rid, pct, num } from './model'
+import { Modal, ReservationSummary } from './ui'
+import { amount, clock, oid, rid, pct, num, riderAvailability } from './model'
 
 function Winners({ ranked, order }) {
   const format = order ? oid : rid
@@ -27,10 +27,10 @@ function Winners({ ranked, order }) {
                   x.feasible_riders +
                   ' eligible rider' +
                   (x.feasible_riders === 1 ? '' : 's')
-                : amount(x.pickup_km, 2) +
-                  ' km to pickup · ' +
-                  amount(x.wait) +
-                  ' min wait · ' +
+                : riderAvailability(x) +
+                  ' · Pickup in ' +
+                  amount(x.pickup_in) +
+                  ' min · ' +
                   amount(x.eta) +
                   ' min to deliver'}
             </span>
@@ -84,8 +84,8 @@ export default function Walkthrough({ e, s, close, inspect }) {
         {step === 0 && (
           <>
             <p>
-              {d.orders.length} orders are waiting. An order stays in the running if at least one available
-              rider can pick it up and deliver it within the allowed time.
+              {d.orders.length} orders are waiting. An order can be selected when a rider can pick
+              it up now or after finishing a current trip.
             </p>
             <div className="ordersGrid">
               {d.orders.map((o) => (
@@ -121,9 +121,8 @@ export default function Walkthrough({ e, s, close, inspect }) {
         {step === 2 && (
           <>
             <p>
-              Order {oid(d.order)} is due at {clock(chosen.deadline)}. The simulator checks each rider’s
-              road route and food readiness. The latest permitted finish is{' '}
-              {clock(chosen.deadline + e.allowance)}.
+              Order {oid(d.order)} is due at {clock(chosen.deadline)}. Busy riders can reserve
+              one next order if they can pick up sooner than the idle riders, or if no idle rider can take it.
             </p>
             <div className="pairs walkList">
               {d.riders.map((r) => (
@@ -133,9 +132,8 @@ export default function Walkthrough({ e, s, close, inspect }) {
                     {rid(r.id)}
                   </b>
                   <span>
-                    {r.available
-                      ? 'Finish ' + clock(d.time + r.eta)
-                      : 'Free in ' + amount(r.available_in) + ' min'}
+                    {riderAvailability(r)}
+                    {r.pickup_in != null && ' · Pickup ' + clock(d.time + r.pickup_in)}
                   </span>
                   <strong>{r.reason || 'Eligible'}</strong>
                 </div>
@@ -153,6 +151,7 @@ export default function Walkthrough({ e, s, close, inspect }) {
               features. A shorter pickup distance alone does not determine the winner.
             </p>
             <Winners ranked={riders} />
+            <ReservationSummary d={d} />
             <div className="detailBanner">
               <b className="row">
                 <Bike size={18} />

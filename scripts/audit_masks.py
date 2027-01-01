@@ -20,5 +20,4 @@ if __name__ == "__main__":
     network = checkpoint["config"]["simulation"].get("network", "grid")
     if network != config.simulation.network:
         parser.error(f"Checkpoint uses {network}, configuration uses {config.simulation.network}")
-    print(audit(config, policy, mode, args.seeds, args.output,
-                legacy_features=checkpoint.get("state_version", 1) == 1))
+    print(audit(config, policy, mode, args.seeds, args.output))

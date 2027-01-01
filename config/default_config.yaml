@@ -5,7 +5,6 @@ simulation:
   riders: 5
   orders: 48
   arrival_horizon: 90
-  episode_duration: null
   city_size: 10
   speed: 0.55
   prep_min: 5
@@ -16,9 +15,7 @@ simulation:
   traffic_peak: 1.5
   traffic_start: 30
   traffic_end: 65
-  max_lateness: 20
   recheck_interval: 1
-  matching_lookahead: 15
   outage_riders: 0
   outage_start: 35
   outage_duration: 25
@@ -34,7 +31,6 @@ reward:
   invalid: 5.0
   time_scale: 15.0
   distance_scale: 5.0
-  priority_weight: 0.5
 ppo:
   hidden: 64
   learning_rate: 0.0003

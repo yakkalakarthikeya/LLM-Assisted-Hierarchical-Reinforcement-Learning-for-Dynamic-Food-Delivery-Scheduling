@@ -4,7 +4,7 @@ This folder preserves the recorded CPU smoke comparison. The four trained polici
 
 - `episodes.csv` contains the 162 individual episode results.
 - `summary.csv` contains seed-level means, standard deviations and 95% t intervals.
-- `paired_tests.csv` contains paired comparisons against hierarchical PPO, with Holm adjustment.
+- `paired_tests.csv` contains recomputed exact paired sign-flip tests against hierarchical PPO, with Holm adjustment. With two seeds, the smallest possible two-sided p-value is 0.5.
 - `metadata.json` records the scenario configuration and checkpoint paths.
 - The PNG files show delivery time, lateness, distance, unserved orders and reward.
 - The mask audit files compare actual masked decisions with counterfactual unmasked choices.

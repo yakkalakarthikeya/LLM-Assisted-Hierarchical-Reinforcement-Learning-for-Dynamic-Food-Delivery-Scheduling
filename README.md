@@ -20,11 +20,11 @@ The launcher builds the React app with Vite and serves it alongside the Python A
 
 ## Present the two agents
 
-1. Open **Simulation**. The default teaching scenario uses 50 simultaneous orders, five riders and seed 103. It sets strict deadlines of 18–40 minutes. Normal demand and the other scenarios retain their staggered arrivals. Use **Configure** to switch.
-2. Select **Walk through decision**. Follow the queue mask, order scores, rider eligibility and rider scores. An order needs at least one available rider who can finish within its delivery limit. Each hierarchical actor takes the highest probability among eligible candidates during replay.
-3. Select a striped order to compare its earliest possible finish with the limit. Select a rider to see travel distance, pickup wait, prior assignments and availability. **See rankings** opens the full comparison. Near-equal scores are shown with extra precision. A policy probability is neither a forecast of delivery success nor a measure of feature importance.
+1. Open **Simulation**. The default teaching scenario uses 50 simultaneous orders, five riders and seed 155. Delivery targets are 18–40 minutes. Normal demand and the other scenarios retain their staggered arrivals. Use **Configure** to switch.
+2. Select **See a reservation** to jump to a busy rider assignment. The rider card shows the current order, the next trip's start, pickup and delivery times, and the pickup advantage over the fastest idle rider when one exists.
+3. Open **See rankings** for eligibility reasons and pickup estimates from each rider's next location. **Walk through decision** explains the order and rider selections. Each hierarchical actor takes the highest probability among eligible candidates during replay.
 4. Use the arrows for one dispatch at a time. The queue and rider cards describe the instant before the assignment. The map and remaining totals include it. Multiple riders can be assigned at the same simulated second. The clock shows minutes and seconds.
-5. Press **Play** to follow the computed episode, including road travel, pickup, delivery and expiry. On smaller screens, switch between **Decisions** and **Delivery map**. The map labels riders as R01, R02 and so on, corresponding to V1, V2 in the simulator. Restaurant IDs retain their original numbering.
+5. Press **Play** to follow pickup and delivery. **Orders** shows reserved trips, pickup times and late deliveries. **Riders** lists the current and reserved next order. On smaller screens, switch between **Decisions** and **Delivery map**.
 
 The local Flask API computes an episode when you load a configuration. React replays its recorded decisions, route points, segment lengths and event times. Each decision uses only the state available at dispatch. The explorer also lets you review the recorded final outcome. The batch example is separate from the nine research scenarios and does not change their training or evaluation defaults.
 
@@ -81,17 +81,19 @@ The simulator, CLI, dashboard and training use the same route estimator and stat
 
 All times are in minutes and distances in kilometres. Shortest paths use directed OSM edges and haversine edge lengths. Paths are cached in memory. Travel time is path length divided by the configured base speed, multiplied by the simulated traffic factor at each leg's departure. No live Hyderabad traffic feed is connected.
 
-Pickup occurs at the later of food readiness and rider arrival. A rider follows the approach path, waits when necessary, then follows the delivery path. The rider becomes available at the customer location. A busy rider cannot receive a second assignment. The event queue handles arrivals, readiness, restaurant arrival, pickup, delivery, deadlines, expiry, traffic changes and rider outages.
+Pickup occurs at the later of food readiness and rider arrival. A rider follows the approach path, waits when necessary, then follows the delivery path. A rider can hold one active trip and one reserved next trip. The reserved trip starts from the previous customer's location, after the current delivery and any outage covering that time.
 
-A pair is feasible when the order is pending, the rider is available and the predicted finish is within the deadline plus `max_lateness`. A zero allowance enforces strict deadlines. If no pair is feasible, the simulator advances to the next event or recheck interval. Unserved orders record whether no feasible rider was observed, the policy did not select a feasible order, or the episode closed. These are operational diagnostics, not causal attributions.
+An order is eligible when at least one rider can make the pickup. Compare the best idle pickup time with each busy rider's projected pickup time, including their current trip. If a busy rider can pick up sooner, Agent 2 ranks the qualifying busy riders. When every idle option is unavailable, a busy rider with an open reservation slot can take the next trip.
 
-The optional `episode_duration` closes the pending queue after the arrival horizon and permits committed trips to finish. The default drains orders to completion or expiry. The simulator does not batch, cancel or preempt committed trips.
+Deadlines are service targets. Orders stay open past their target and accrue a lateness penalty until delivery. The simulation drains the queue after the last arrival. Optional hard pickup-distance and trip limits can still make a route impossible. In that case the simulator records an unserved order when it exhausts all events and has no eligible route.
 
 ## LLM context
 
 The default `fallback` mode is a deterministic keyword interpreter. It is clearly labelled as a mock in the inspector. `neutral` disables context. `api` uses an OpenAI-compatible chat-completions endpoint, validates the JSON schema and caches successful responses. Timeouts and invalid responses fall back to the mock and are recorded. The inspector exposes the request, parsed fields, validation status and latency in its developer section.
 
-Fields include contextual urgency, delay risk, pickup or restaurant congestion, exception flag, confidence and a short summary. The policy receives normalized scores. The model cannot supply actual road distances, deadlines, rider locations or preparation times.
+Use `cached` mode to keep network calls out of dispatch. With `reuse_messages: true`, the cache reuses validated context for identical note bundles across order IDs. Precompute those notes with the same model, endpoint and schema settings. Missing entries use the keyword interpreter. Set `strict_cache: true` for experiments that require model output on every order. Set `api_key_env` to the credential variable used by your provider, or to an empty string for an unauthenticated local server.
+
+Fields include delay risk, pickup disruption, an exception flag, confidence and a short summary. The prompt covers preparation, pickup access and staffing. Actual road distances, deadlines, rider locations and preparation times come from the simulator.
 
 To enable an API, set the `llm` section of `config/default_config.yaml` to the values in `config/llm_config.yaml`, or pass that configuration to the CLI. Set the key in the current shell
 
@@ -120,16 +122,16 @@ For frontend development, run the launcher on its default port, then run `npm --
 ## Train and resume
 
 ~~~powershell
-python -m food_delivery_rl.cli train --mode hierarchical --steps 2048 --device cpu --output checkpoints/hyderabad_hierarchical.pt
-python -m food_delivery_rl.cli train --mode numeric --steps 2048 --device cpu --output checkpoints/hyderabad_numeric.pt
-python -m food_delivery_rl.cli train --mode single --steps 2048 --device cpu --output checkpoints/hyderabad_single.pt
-python -m food_delivery_rl.cli train --mode no_scarcity --steps 2048 --device cpu --output checkpoints/hyderabad_no_scarcity.pt
+python -m food_delivery_rl.cli train --mode hierarchical --steps 2048 --device cpu --output checkpoints/hyderabad_reservations_hierarchical.pt
+python -m food_delivery_rl.cli train --mode numeric --steps 2048 --device cpu --output checkpoints/hyderabad_reservations_numeric.pt
+python -m food_delivery_rl.cli train --mode single --steps 2048 --device cpu --output checkpoints/hyderabad_reservations_single.pt
+python -m food_delivery_rl.cli train --mode no_scarcity --steps 2048 --device cpu --output checkpoints/hyderabad_reservations_no_scarcity.pt
 ~~~
 
-For a short smoke run use `--steps 64 --rollout 32 --epochs 2 --validate-every 0`. Training uses dispatch steps, not episodes. The latest checkpoint contains optimizer state, and a separate best checkpoint is saved on validation improvement. Resume with the same mode and configuration
+For a short smoke run use `--steps 64 --rollout 32 --epochs 2 --validate-every 0`. The latest checkpoint contains optimizer state, and a separate best checkpoint is saved on validation improvement. The reservation update changed the policy inputs. Use the `hyderabad_reservations_*` checkpoints for replay and resume. Resume with the same mode and configuration
 
 ~~~powershell
-python -m food_delivery_rl.cli train --mode hierarchical --steps 256 --resume checkpoints/hyderabad_hierarchical.pt --output checkpoints/hyderabad_resumed.pt
+python -m food_delivery_rl.cli train --mode hierarchical --steps 256 --resume checkpoints/hyderabad_reservations_hierarchical.pt --output checkpoints/hyderabad_resumed.pt
 ~~~
 
 Resume starts a fresh episode with a new seed and restores the optimizer. It does not restore an in-progress simulator state or an exact random-number stream. The training seed defaults to 0. Training episodes start at seed 1000 and validation uses seed 500000. Test seeds are separate. Configure the seed, rollout, learning rate and other PPO settings in YAML.
@@ -145,14 +147,16 @@ python -m food_delivery_rl.cli baselines --scenario all --seeds 101 102 103 --al
 Compare trained models on the same scenarios and seeds
 
 ~~~powershell
-python -m food_delivery_rl.cli evaluate --scenario all --seeds 101 102 103 --algorithms fcfs edf fixed greedy matching single numeric hierarchical no_scarcity --checkpoint single=checkpoints/hyderabad_single.pt --checkpoint numeric=checkpoints/hyderabad_numeric.pt --checkpoint hierarchical=checkpoints/hyderabad_hierarchical.pt --checkpoint no_scarcity=checkpoints/hyderabad_no_scarcity.pt --output results/comparison
+python -m food_delivery_rl.cli evaluate --scenario all --seeds 101 102 103 --algorithms fcfs edf fixed greedy matching single numeric hierarchical no_scarcity --checkpoint single=checkpoints/hyderabad_reservations_single.pt --checkpoint numeric=checkpoints/hyderabad_reservations_numeric.pt --checkpoint hierarchical=checkpoints/hyderabad_reservations_hierarchical.pt --checkpoint no_scarcity=checkpoints/hyderabad_reservations_no_scarcity.pt --output results/comparison
 python -m food_delivery_rl.visualization.plots results/comparison/summary.csv
-python scripts/audit_masks.py --checkpoint checkpoints/hyderabad_hierarchical.pt --scenario normal --seeds 101 102 103
+python scripts/audit_masks.py --checkpoint checkpoints/hyderabad_reservations_hierarchical.pt --scenario normal --seeds 101 102 103
 ~~~
 
-The output includes episode CSV, summary CSV, paired tests, configuration metadata and five plots. Summary intervals use seed-level t intervals. Paired tests compare delivery time, unserved count, late percentage and reward, with Holm correction per metric. The mask audit compares masked actions with counterfactual unmasked greedy choices without executing invalid actions. Small samples are exploratory.
+The output includes episode CSV, summary CSV, paired tests, configuration metadata and plots. The basic evaluation reports seed-level t intervals for means and uses paired sign-flip tests with Holm correction per metric. The mask audit compares masked actions with counterfactual unmasked greedy choices without executing invalid actions. Small samples are exploratory.
 
-The scenarios are low, normal, peak, preparation delay, traffic disruption, rider shortage, urgency competition, mixed disruption and unseen demand. Use `--scenarios normal peak mixed` to select a subset. Named scenarios override corresponding simulation fields. For fully custom settings set `simulation.scenario: custom` in a YAML file and pass `--scenario custom`.
+The separate [research study](docs/research_study.md) compares independently trained policies across matched test seeds, checks thresholds for on-time coverage and audits service to difficult orders. Its results appear under **Research** using the experiment named `hyderabad_study`. The study's optional 7 km pickup cap and 18-trip rider limit are applied consistently to rule-based and learned methods. Set `max_pickup_km` and `max_rider_trips` under `simulation` to enable caps in other experiments.
+
+The scenarios are low, normal, peak, preparation delay, traffic disruption, rider shortage, tight deadlines, mixed disruption and unseen demand. Use `--scenarios normal peak mixed` to select a subset. Named scenarios override corresponding simulation fields. For fully custom settings set `simulation.scenario: custom` in a YAML file and pass `--scenario custom`.
 
 ## Policy and reward details
 
@@ -160,15 +164,15 @@ The order actor observes age, deadline slack, preparation, feasible rider counts
 
 The shared reward charges active order time, queue waiting, lateness, travel distance and unserved orders. Customer sensitivity affects waiting and lateness costs. A terminal term penalizes workload imbalance. Invalid actions are rejected and penalized. Each transition records the component changes for inspection. PPO uses clipped joint likelihood ratios, GAE, value loss, entropy and gradient clipping. Training rewards are normalized by order count. The ledger remains in original units.
 
-The matching baseline uses a rolling Hungarian assignment over idle riders and riders expected to become available within the lookahead. It commits only a currently feasible edge, then replans. It does not know future arrivals or solve multi-stop routing.
+The matching baseline uses a rolling Hungarian assignment over the same immediate and reservation candidates available to PPO. It commits a feasible pair and then replans. The fixed-priority baseline uses order age and the deadline.
 
 ## Evidence and limitations
 
 See `docs/verification.md` for executed checks and `examples/hyderabad_smoke` for preserved results when available. The previous grid experiment remains in `examples/smoke` as a legacy comparison. Grid checkpoints must be retrained for the road network.
 
-Road geometry and topology come from OSM. Orders, restaurants, customer sensitivity, operational text, traffic, preparation times, rider availability and rewards are simulated. Road access tags are incomplete, turn restrictions are not modeled, and leg speeds are simplified. Map nodes may represent roadside positions rather than actual restaurant entrances. There is no live traffic feed or verified business directory.
+Road geometry and topology come from OSM. Orders, restaurants, operational text, traffic, preparation times, rider availability and rewards are simulated. Road access tags are incomplete, turn restrictions are not modeled, and leg speeds are simplified. Map nodes may represent roadside positions rather than actual restaurant entrances. There is no live traffic feed or verified business directory.
 
-The synthetic text signal is correlated with hidden customer delay sensitivity. It is useful for controlled ablations, but it cannot establish real-world LLM benefit. Short smoke training cannot establish policy superiority. A research study needs longer training, multiple independent training seeds, more test seeds and calibrated operational data.
+Synthetic notes are correlated with hidden customer delay sensitivity. The controlled study measures dispatch with synthetic text, demand and traffic. Field validation needs calibrated operational data and independently measured forecasts of travel and preparation times.
 
 ## Project layout
 

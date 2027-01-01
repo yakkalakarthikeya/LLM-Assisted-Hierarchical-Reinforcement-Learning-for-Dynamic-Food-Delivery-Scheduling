@@ -29,14 +29,12 @@ class Order:
     prep: float
     messages: tuple[str, ...]
     context: object = None
-    priority: int = 0
     status: str = "future"
     rider_id: str | None = None
     assigned_at: float | None = None
     picked_at: float | None = None
     completed_at: float | None = None
     unserved_at: float | None = None
-    ever_feasible: bool = False
     no_feasible_reported: bool = False
     unserved_reason: str | None = None
 
@@ -60,6 +58,8 @@ class Rider:
     travel_time: float = 0.0
     history: list[str] = field(default_factory=list)
     route: object = None
+    reservation: tuple | None = None
+    outage_window: tuple[float, float] | None = None
 
     @property
     def available(self):

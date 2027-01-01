@@ -13,6 +13,10 @@ checkpoints/*
 !checkpoints/hyderabad_numeric.pt
 !checkpoints/hyderabad_single.pt
 !checkpoints/hyderabad_no_scarcity.pt
+!checkpoints/hyderabad_reservations_hierarchical.pt
+!checkpoints/hyderabad_reservations_numeric.pt
+!checkpoints/hyderabad_reservations_single.pt
+!checkpoints/hyderabad_reservations_no_scarcity.pt
 logs/*
 !logs/.gitkeep
 results/*

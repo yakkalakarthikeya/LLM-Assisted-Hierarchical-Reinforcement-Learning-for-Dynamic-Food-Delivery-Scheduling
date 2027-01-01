@@ -39,18 +39,16 @@ class DeliveryEnvironment:
             self.events.push(o.arrival, "arrival", o.id)
             self.events.push(o.ready_at, "ready", o.id)
             self.events.push(o.deadline, "deadline", o.id)
-            self.events.push(o.deadline + self.config.simulation.max_lateness, "expiry", o.id)
         for time in (self.config.simulation.traffic_start, self.config.simulation.traffic_end):
             if time > 0:
                 self.events.push(time, "traffic_change", "traffic")
         s = self.config.simulation
-        if s.episode_duration is not None:
-            self.events.push(s.episode_duration, "cutoff", "episode")
         self.outage_windows = {}
         if s.outage_riders:
             for rider in self.riders[-s.outage_riders:]:
                 end = s.outage_start + s.outage_duration
                 self.outage_windows[rider.id] = (s.outage_start, end)
+                rider.outage_window = self.outage_windows[rider.id]
                 self.events.push(s.outage_start, "rider_offline", rider.id)
                 self.events.push(end, "rider_online", rider.id)
         self.advance_to_decision()
@@ -64,19 +62,23 @@ class DeliveryEnvironment:
         orders = self.pending
         mask = self.engine.matrix(orders, self.riders, self.now)
         for order, row in zip(orders, mask):
-            if row.any():
-                order.ever_feasible = True
-            elif not order.no_feasible_reported:
+            if not row.any() and not order.no_feasible_reported:
                 order.no_feasible_reported = True
                 self.event_log.append((self.now, "no_feasible", order.id))
         return orders, mask
 
     def projected_available_at(self, rider):
-        time = self.now if rider.available else max(self.now, rider.available_at)
-        window = self.outage_windows.get(rider.id)
-        if not rider.available and window and window[0] <= time < window[1]:
-            time = window[1]
-        return time
+        return self.engine.available_at(rider, self.now)
+
+    def _start_trip(self, order, rider, route):
+        order.status = "assigned"
+        rider.state = "to_pickup"
+        rider.order_id = order.id
+        rider.route = route
+        rider.available_at = route.finish
+        self.events.push(route.pickup_arrival, "at_restaurant", order.id)
+        self.events.push(route.pickup, "pickup", order.id)
+        self.events.push(route.finish, "delivery", order.id)
 
     def _advance(self, time):
         self.reward.elapsed(self.orders, self.now, time)
@@ -109,16 +111,12 @@ class DeliveryEnvironment:
             rider.history.append(order.id)
             self.terminal_count += 1
             self.reward.delivery(order, self.now)
-        elif kind == "expiry":
-            order = self.order_by_id[identifier]
-            if order.status == "pending":
-                order.status = "unserved"
-                order.unserved_at = self.now
-                order.unserved_reason = "policy_not_selected" if order.ever_feasible else "no_feasible_rider"
-                self.terminal_count += 1
-                self.reward.unserved(order)
-            else:
-                return
+        elif kind == "start_reserved":
+            rider = self.rider_by_id[identifier]
+            order_id, route = rider.reservation
+            rider.reservation = None
+            self._start_trip(self.order_by_id[order_id], rider, route)
+            identifier = f"{rider.id} → {order_id}"
         elif kind == "deadline":
             order = self.order_by_id[identifier]
             if order.status in ("completed", "unserved"):
@@ -137,14 +135,6 @@ class DeliveryEnvironment:
             if rider.state == "offline":
                 rider.state = "available"
                 rider.available_at = self.now
-        elif kind == "cutoff":
-            # Finish committed trips while closing the queue to new assignments.
-            for order in self.pending:
-                order.status = "unserved"
-                order.unserved_at = self.now
-                order.unserved_reason = "episode_cutoff"
-                self.terminal_count += 1
-                self.reward.unserved(order)
         self.event_log.append((self.now, kind, identifier))
 
     def _process_current(self):
@@ -165,7 +155,17 @@ class DeliveryEnvironment:
             if mask.any():
                 return
             if not self.events:
-                raise RuntimeError("Event queue exhausted with unfinished orders")
+                # No future arrivals or rider movement can open a route now.
+                for order in self.pending:
+                    order.status = "unserved"
+                    order.unserved_at = self.now
+                    order.unserved_reason = "no_feasible_rider"
+                    self.terminal_count += 1
+                    self.reward.unserved()
+                    self.event_log.append((self.now, "unserved", order.id))
+                if self.terminal_count != len(self.orders):
+                    raise RuntimeError("Event queue exhausted with a committed trip unfinished")
+                continue
             next_time = self.events.peek_time()
             if self.pending:
                 next_time = min(next_time, self.now + self.config.simulation.recheck_interval)
@@ -176,34 +176,37 @@ class DeliveryEnvironment:
         before_terms = dict(self.reward.terms)
         order = self.order_by_id.get(order_id)
         rider = self.rider_by_id.get(rider_id)
-        estimate = self.engine.estimate(order, rider, self.now) if order and rider else None
+        estimate = None
+        if order and rider:
+            index = self.riders.index(rider)
+            estimate = self.engine.candidates(order, self.riders, self.now)[index]
         if self.done or not estimate or not estimate.feasible:
             self.invalid_assignments += 1
             self.reward.invalid()
             raise InvalidAssignment(f"Infeasible assignment {order_id} / {rider_id} at {self.now:.2f}")
         route = estimate.route
-        order.status = "assigned"
         order.rider_id = rider.id
         order.assigned_at = self.now
-        rider.state = "to_pickup"
-        rider.order_id = order.id
-        rider.route = route
-        rider.available_at = route.finish
+        if estimate.reserved:
+            order.status = "reserved"
+            rider.reservation = (order.id, route)
+            self.events.push(route.departure, "start_reserved", rider.id)
+        else:
+            self._start_trip(order, rider, route)
         rider.workload += 1
         rider.total_distance += route.distance
         rider.travel_time += route.travel_time
         self.reward.assignment(route)
-        self.events.push(route.pickup_arrival, "at_restaurant", order.id)
-        self.events.push(route.pickup, "pickup", order.id)
-        self.events.push(route.finish, "delivery", order.id)
         self.decisions.append(dict(time=self.now, order=order.id, rider=rider.id,
-                                   finish=route.finish, distance=route.distance, route=route, details=details or {}))
+                                   finish=route.finish, distance=route.distance, route=route,
+                                   reserved=estimate.reserved, details=details or {}))
         inspection = (details or {}).get("inspection")
         if inspection:
             source = "PPO" if inspection.get("scheduler") == "LearnedScheduler" else "Baseline"
             self.event_log.append((self.now, "order_selected", f"{order.id} · {source}"))
             self.event_log.append((self.now, "rider_assigned", f"{rider.id} → {order.id} · {source}"))
-        self.event_log.append((self.now, "dispatch", f"{order.id} → {rider.id}"))
+        kind = "reservation" if estimate.reserved else "dispatch"
+        self.event_log.append((self.now, kind, f"{order.id} → {rider.id}"))
         self.advance_to_decision()
         reward = self.reward.total - before
         self.decisions[-1]["reward"] = reward

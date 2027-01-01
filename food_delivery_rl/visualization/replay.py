@@ -3,6 +3,8 @@ from ..simulator.models import Rider
 
 def snapshot(env, time):
     visible = [o for o in env.orders if o.arrival <= time]
+    decisions = [d for d in env.decisions if d["time"] <= time]
+    trips = {d["order"]: d["route"] for d in decisions}
     statuses = {}
     for o in visible:
         if o.completed_at is not None and o.completed_at <= time:
@@ -10,7 +12,7 @@ def snapshot(env, time):
         elif o.picked_at is not None and o.picked_at <= time:
             status = "picked_up"
         elif o.assigned_at is not None and o.assigned_at <= time:
-            status = "assigned"
+            status = "reserved" if time < trips[o.id].departure else "assigned"
         elif o.unserved_at is not None and o.unserved_at <= time:
             status = "unserved"
         else:
@@ -20,8 +22,8 @@ def snapshot(env, time):
     for rider in env.riders:
         pos = env.initial_locations[rider.id]
         state = "available"
-        for decision in env.decisions:
-            if decision["rider"] != rider.id or decision["time"] > time:
+        for decision in decisions:
+            if decision["rider"] != rider.id or decision["route"].departure > time:
                 continue
             route = decision["route"]
             if time >= route.finish:
@@ -35,5 +37,4 @@ def snapshot(env, time):
         if state == "available" and window and window[0] <= time < window[1]:
             state = "offline"
         positions[rider.id] = (pos, state)
-    decisions = [d for d in env.decisions if d["time"] <= time]
     return visible, statuses, positions, decisions

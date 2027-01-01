@@ -8,7 +8,7 @@ import numpy as np
 import torch
 from ..agents.policy import DispatchPolicy
 from ..agents.ppo import PPOTrainer, Transition
-from ..scheduling.state import StateBuilder
+from ..scheduling.state import STATE_VERSION, StateBuilder
 from ..simulator.environment import DeliveryEnvironment
 from .runner import LearnedScheduler, run_episode
 from .metrics import episode_metrics
@@ -34,7 +34,7 @@ def save_checkpoint(path, policy, mode, config, steps, optimizer=None, metadata=
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    torch.save(dict(version=1, state_version=2, kind=policy.kind, hidden=policy.hidden, mode=mode,
+    torch.save(dict(version=1, state_version=STATE_VERSION, kind=policy.kind, hidden=policy.hidden, mode=mode,
                     state_dict=policy.state_dict(), config=asdict(config), steps=steps,
                     optimizer=optimizer.state_dict() if optimizer else None,
                     metadata=metadata or {}), temporary)
@@ -44,6 +44,8 @@ def load_checkpoint(path, device="cpu"):
     obj = torch.load(path, map_location=device, weights_only=True)
     if obj.get("version") != 1:
         raise ValueError("Unsupported checkpoint version")
+    if obj.get("state_version") != STATE_VERSION:
+        raise ValueError("This checkpoint predates rider reservations. Train or select a current checkpoint.")
     policy = DispatchPolicy(obj["hidden"], obj["kind"]).to(device)
     policy.load_state_dict(obj["state_dict"])
     policy.eval()
@@ -77,8 +79,6 @@ def train(config, mode, steps, seed, device, output, validate_every=5, resume=No
             raise ValueError("Resume checkpoint hidden size does not match configuration")
         if not previous.get("optimizer"):
             raise ValueError("Resume requires a latest checkpoint with optimizer state")
-        if previous.get("state_version", 1) != 2:
-            raise ValueError("Resume requires a checkpoint with the current state features")
         policy.train()
     trainer = PPOTrainer(policy, config.ppo, seed)
     if resume and previous.get("optimizer"):

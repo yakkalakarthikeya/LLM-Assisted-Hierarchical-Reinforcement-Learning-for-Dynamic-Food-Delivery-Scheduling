@@ -1,0 +1,10 @@
+note: Running TeX ...
+Fontconfig error: Cannot load default config file: No such file: (null)
+note: Rerunning TeX because "hyderabad-dispatch-lab.aux" changed ...
+note: Running xdvipdfmx ...
+note: downloading cmss9.pfb
+note: downloading cmmi9.pfb
+note: downloading cmsy9.pfb
+note: Writing `tmp/slides\hyderabad-dispatch-lab.pdf` (53.6865234375 KiB)
+note: Writing `tmp/slides\hyderabad-dispatch-lab.log` (28.1884765625 KiB)
+note: Skipped writing 5 intermediate files (use --keep-intermediates to keep them)

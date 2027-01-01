@@ -1,5 +1,15 @@
 # Verification
 
+## Matched research study
+
+The upgraded comparison completed 5,400 held-out episodes with ten scheduling variants, nine scenarios and 20 paired test seeds. The five independently trained checkpoints for each PPO variant each used 2,048 dispatch steps. The study recorded zero invalid assignments. Local Qwen inference produced 32 validated note bundles with zero failures. The LLM-policy episodes used the strict cache for every order.
+
+The evaluation replaces the constant-difference p-value shortcut with an exact or Monte Carlo sign-flip test. The main research contrasts also report crossed training and test seed intervals. The regression suite passed 34 Python tests and three frontend tests. The production build and local React/API health check passed.
+
+Rolling matching ranked first for on-time coverage. Neither the hierarchy nor model-context comparisons met their prespecified criteria. See the [complete report](../examples/hyderabad_study/report.md) and [protocol](research_study.md).
+
+## Earlier implementation checks
+
 ## Executed checks
 
 - `python -m unittest discover -s tests -v` passed 31 tests. The suite covers the cached road graph, directed routes, road-based movement, order events, preparation, outages, feasibility, reward accounting, masked PPO updates, checkpoint stop and resume, baseline evaluation, and the React dashboard's Python API.

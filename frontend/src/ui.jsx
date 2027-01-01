@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { X, ChevronLeft, ChevronRight, ArrowRight, Bike, Info } from 'lucide-react'
-import { amount, label, num, oid, pct, rid, isDual, learned, clock } from './model'
+import { amount, label, num, oid, pct, rid, isDual, learned, clock, duration, timeBetween, riderAvailability } from './model'
 
 export function IconButton({ title, icon: Icon, ...props }) {
   return (
@@ -105,13 +105,34 @@ export function Empty({ e }) {
       <Info size={24} />
       <h3>No eligible pairs</h3>
       <p>
-        None of the {e.orders.length} orders could be served within the delivery limit. Try more riders or a
-        different scenario.
+        None of the {e.orders.length} orders has a rider with an eligible route under the configured operating limits.
       </p>
     </div>
   )
 }
-export function AgentPanel({ e, s, jump, inspect, peek, walk }) {
+export function ReservationSummary({ d }) {
+  if (!d.reserved) return null
+  const rider = d.riders.find((r) => r.id === d.rider)
+  const gain = d.idlePickup == null ? null : d.idlePickup - d.route.pickup
+  const gainLabel = gain != null && gain < 1 / 60 ? 'less than 1 sec' : duration(gain)
+  return (
+    <div className="reservationSummary">
+      <strong>{oid(d.order)} reserved for {rid(d.rider)} after {oid(rider.current_order)}</strong>
+      <span>
+        Pickup in <b>{timeBetween(d.route.departure, d.route.pickup)}</b> after the reserved trip starts
+      </span>
+      <span>
+        Simulation clock · Start {clock(d.route.departure)} · Pickup {clock(d.route.pickup)} · Delivery {clock(d.finish)}
+      </span>
+      <span>
+        {gain == null
+          ? 'No eligible idle rider at this decision.'
+          : 'Pickup ' + gainLabel + ' sooner than the fastest idle rider.'}
+      </span>
+    </div>
+  )
+}
+export function AgentPanel({ e, s, jump, inspect, peek, walk, openAgents }) {
   const { d } = s
   if (!d)
     return (
@@ -123,6 +144,8 @@ export function AgentPanel({ e, s, jump, inspect, peek, walk }) {
   const ok = d.orders.filter((o) => o.feasible).length
   const probs = learned.includes(e.algorithm)
   const multi = isDual(e.algorithm)
+  const comparisonIndex = e.decisions.findIndex((decision) => decision.reserved && decision.idlePickup != null)
+  const reservationIndex = comparisonIndex >= 0 ? comparisonIndex : e.decisions.findIndex((decision) => decision.reserved)
   return (
     <section className="card decisions">
       <div className="cardHead">
@@ -180,41 +203,46 @@ export function AgentPanel({ e, s, jump, inspect, peek, walk }) {
         <div className="stageText">
           {chosen.feasible_riders} of {d.riders.length} riders eligible for order {oid(d.order)}
         </div>
+        <ReservationSummary d={d} />
         <div className="ridersGrid" style={{ '--cols': Math.min(d.riders.length, 6) }}>
           {d.riders.map((r) => (
             <button
               key={r.id}
               className={'riderTile ' + (r.id === d.rider ? 'chosen' : r.feasible ? '' : 'excluded')}
               onClick={() => peek('rider', r)}
-              title={r.reason || rid(r.id) + ' · ' + amount(r.eta) + ' min'}
+              title={r.reason || rid(r.id) + ' · Pickup in ' + duration(r.pickup_in) + ' from decision'}
             >
               <span className="row">
                 <Bike size={17} />
                 {rid(r.id)}
               </span>
+              <small>{riderAvailability(r)}</small>
               <small>
-                {r.feasible
-                  ? probs
-                    ? pct(r.probability, 2)
-                    : amount(r.eta) + 'm'
-                  : r.available
-                    ? 'Too late'
-                    : r.reason}
+                {r.pickup_in == null ? '—' : 'Pickup in ' + duration(r.pickup_in)}
               </small>
+              {r.feasible && probs && <small className="riderProbability">{pct(r.probability, 2)}</small>}
             </button>
           ))}
         </div>
         <div className="stageText note">
           {multi
-            ? 'Highest eligible probability wins at each step.'
+            ? 'Agent 2 ranks eligible riders. A reservation uses the current trip’s drop-off as the next starting point.'
             : e.algorithm === 'single'
               ? 'Single PPO picks the highest-scoring pair.'
               : 'The selected rule chooses a feasible pair.'}
         </div>
+        {reservationIndex >= 0 && !d.reserved && (
+          <button className="link teal reservationJump" onClick={() => jump(reservationIndex)}>
+            See a reservation <ArrowRight size={14} />
+          </button>
+        )}
       </div>
-      <button className="breakdown" onClick={multi ? walk : () => inspect('both')}>
-        {multi ? 'Walk through decision' : 'Explore decision'} <ArrowRight size={16} />
-      </button>
+      <div className="decisionActions">
+        <button className="breakdown" onClick={multi ? walk : () => inspect('both')}>
+          {multi ? 'Walk through decision' : 'Explore decision'} <ArrowRight size={16} />
+        </button>
+        <button className="link" onClick={openAgents}>Agent walkthrough <ArrowRight size={14} /></button>
+      </div>
     </section>
   )
 }
@@ -225,23 +253,32 @@ export function Detail({ item, e, s, close }) {
     selected = c.id === (order ? d.order : d.rider)
   const rows = order
     ? [
-        ['Waiting', amount(c.age) + ' min'],
-        ['Deadline', clock(c.deadline)],
-        ['Kitchen', c.remaining ? amount(c.remaining) + ' min left' : 'Ready'],
-        ['Earliest finish', c.best_finish == null ? 'No available rider' : clock(c.best_finish)],
-        ['Latest allowed', clock(c.limit)],
+        ['Decision time (simulated)', clock(d.time)],
+        ['Waiting', duration(c.age)],
+        ['Deadline (simulation clock)', clock(c.deadline)],
+        ['Time to deadline', d.time > c.deadline
+          ? 'Passed by ' + timeBetween(c.deadline, d.time)
+          : timeBetween(d.time, c.deadline)],
+        ['Kitchen', c.remaining ? duration(c.remaining) + ' left' : 'Ready'],
+        [
+          'Earliest finish (simulation clock)',
+          c.best_finish == null ? 'No rider within operating limits' : clock(c.best_finish),
+        ],
+        ['Earliest delivery from decision', timeBetween(d.time, c.best_finish)],
         ['Restaurant', c.restaurant],
         ['Eligible riders', c.eligible.map(rid).join(', ') || 'None'],
         ['State at dispatch', c.feasible ? 'Eligible' : 'No eligible rider'],
       ]
     : [
         ['State at dispatch', c.reason || 'Eligible'],
+        ['Availability', riderAvailability(c)],
         ['Previous assignments', c.workload],
-        ['To restaurant', c.available ? amount(c.pickup_km, 2) + ' km' : '—'],
-        ['Pickup wait', c.available ? amount(c.wait) + ' min' : '—'],
-        ['Total travel', c.available ? amount(c.distance_km, 2) + ' km' : '—'],
-        ['Delivery estimate', c.available ? amount(c.eta) + ' min' : '—'],
-        ['Available in', amount(c.available_in) + ' min'],
+        ['To restaurant', c.pickup_km == null ? '—' : amount(c.pickup_km, 2) + ' km'],
+        ['Decision time (simulated)', clock(d.time)],
+        ['Pickup in (from decision)', duration(c.pickup_in)],
+        ['Pickup (simulation clock)', c.pickup_in == null ? '—' : clock(d.time + c.pickup_in)],
+        ['Delivery (simulation clock)', c.eta == null ? '—' : clock(d.time + c.eta)],
+        ['Next available in (from decision)', duration(c.available_in)],
       ]
   return (
     <Modal
@@ -261,16 +298,8 @@ export function Detail({ item, e, s, close }) {
         ))}
       </div>
       {order && <p>{e.orders.find((o) => o.id === c.id).messages.join(' ')}</p>}
-      {!c.feasible && (
-        <p>
-          {order && c.best_finish != null
-            ? 'Even the fastest available rider would miss the limit by ' +
-              amount(c.best_finish - c.limit, 2) +
-              ' min.'
-            : 'Only available riders that can finish by ' +
-              clock((order ? c : d.orders.find((o) => o.id === d.order)).deadline + e.allowance) +
-              ' can be assigned.'}
-        </p>
+      {order && !c.feasible && (
+        <p>This order stays in the queue until a rider can take it.</p>
       )}
       {learned.includes(e.algorithm) && (
         <details>

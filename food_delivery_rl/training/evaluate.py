@@ -25,7 +25,6 @@ def make_scheduler(name, checkpoints, device="cpu"):
     provenance = metadata.get("metadata", {})
     return LearnedScheduler(policy, include_context=name != "numeric", include_scarcity=name != "no_scarcity",
                             network_kind=metadata["config"]["simulation"].get("network", "grid"),
-                            legacy_features=metadata.get("state_version", 1) == 1,
                             training_provenance=provenance)
 
 def evaluate(config_factory, scenarios, seeds, algorithms, checkpoints, output, device="cpu", reference="hierarchical"):
@@ -46,7 +45,7 @@ def evaluate(config_factory, scenarios, seeds, algorithms, checkpoints, output, 
         for seed in seeds:
             for name, scheduler in schedulers.items():
                 run_cfg = deepcopy(cfg)
-                if name in ("numeric", "fcfs", "edf", "greedy", "matching"):
+                if name == "numeric" or name in BASELINES:
                     run_cfg.llm.mode = "neutral"
                 env = DeliveryEnvironment(run_cfg, seed)
                 latency = run_episode(env, scheduler)
@@ -55,7 +54,7 @@ def evaluate(config_factory, scenarios, seeds, algorithms, checkpoints, output, 
     out.mkdir(parents=True, exist_ok=True)
     metadata = dict(scenarios={s:asdict(config_factory(s)) for s in scenarios},
                     seeds=list(seeds), algorithms=list(algorithms), checkpoints=checkpoints,
-                    reference=reference)
+                    reference=reference, reservations=True)
     (out / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     write_csv(out / "episodes.csv", rows)
     summary = summarize(rows)

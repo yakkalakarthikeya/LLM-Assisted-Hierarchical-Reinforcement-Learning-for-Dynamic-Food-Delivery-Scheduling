@@ -1,0 +1,17 @@
+candidate,baseline,metric,value,scored,limit,passed
+keyword,,invalid_assignments,0.0,0.0,0.0,True
+keyword,matching,unserved_percent,35.529808390592706,7.279776967767163,1.0,False
+keyword,matching,km_per_offered_order,4.301443723635901,0.12415712051347218,0.2088643301561215,True
+keyword,matching,workload_imbalance,0.11969805790993877,0.005619482722244225,0.1,True
+keyword,,p95_scheduling_latency_ms,15.795766905633268,15.795766905633268,100.0,True
+keyword,matching,urgent_unserved_percent,36.11685967142812,6.94955552287551,3.0,False
+keyword,matching,tight_unserved_percent,45.02629984702994,6.420261639110435,3.0,False
+keyword,matching,long_unserved_percent,43.41333364428299,3.8544834738837177,3.0,False
+llm,,invalid_assignments,0.0,0.0,0.0,True
+llm,matching,unserved_percent,35.270757918552036,7.020726495726496,1.0,False
+llm,matching,km_per_offered_order,4.448272220241065,0.270985617118635,0.2088643301561215,False
+llm,matching,workload_imbalance,0.11992635116296753,0.005847775975272976,0.1,True
+llm,,p95_scheduling_latency_ms,29.606946960985724,29.606946960985724,100.0,True
+llm,matching,urgent_unserved_percent,31.634915407736603,2.467611259183995,3.0,True
+llm,matching,tight_unserved_percent,46.5211204255328,7.915082217613292,3.0,False
+llm,matching,long_unserved_percent,40.67667398992726,1.1178238195280068,3.0,True

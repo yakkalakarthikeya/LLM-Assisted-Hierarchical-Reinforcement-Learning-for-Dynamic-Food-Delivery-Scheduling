@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { ArrowRight, Check, Search, ArrowLeft } from 'lucide-react'
-import { Pager, AgentTitle, Empty } from './ui'
-import { amount, clock, pct, label, oid, rid, isDual, learned } from './model'
+import { Pager, AgentTitle, Empty, ReservationSummary } from './ui'
+import { amount, clock, duration, timeBetween, pct, label, oid, rid, isDual, learned, riderAvailability } from './model'
 
-function Ranking({ e, d, order, peek }) {
+export function Ranking({ e, d, order, peek }) {
   const [filter, set] = useState('all'),
     [search, find] = useState('')
   const probs = learned.includes(e.algorithm),
@@ -30,11 +30,7 @@ function Ranking({ e, d, order, peek }) {
       <p>
         {order
           ? 'Each order needs at least one eligible rider.'
-          : 'Only available riders that can deliver order ' +
-            oid(d.order) +
-            ' by ' +
-            clock(d.orders.find((o) => o.id === d.order).deadline + e.allowance) +
-            ' qualify.'}
+          : 'Countdowns start at this decision. Pickup estimates include the current trip and travel from its drop-off.'}
       </p>
       <div className="summaryBand">
         <div>
@@ -79,14 +75,15 @@ function Ranking({ e, d, order, peek }) {
               <th>{order ? 'Order' : 'Rider'}</th>
               {order ? (
                 <>
-                  <th>Due in</th>
-                  <th>Best ETA</th>
+                  <th>Deadline</th>
+                  <th>Delivery in</th>
                   <th>Riders</th>
                 </>
               ) : (
                 <>
-                  <th>Pickup</th>
-                  <th>ETA</th>
+                  <th>Availability</th>
+                  <th>Pickup in</th>
+                  <th>Delivery in</th>
                 </>
               )}
               <th>{probs ? 'Policy probability' : 'Eligibility'}</th>
@@ -106,13 +103,14 @@ function Ranking({ e, d, order, peek }) {
                 </td>
                 <td>
                   {order
-                    ? amount(x.deadline - d.time) + 'm'
-                    : x.available
-                      ? amount(x.pickup_km) + ' km'
-                      : '—'}
+                    ? x.deadline < d.time
+                      ? timeBetween(x.deadline, d.time) + ' past'
+                      : 'In ' + timeBetween(d.time, x.deadline)
+                    : riderAvailability(x)}
                 </td>
-                {order && <td>{x.best_finish == null ? '—' : amount(x.best_finish - d.time) + 'm'}</td>}
-                <td>{order ? x.feasible_riders : x.available ? amount(x.eta) + 'm' : '—'}</td>
+                {order && <td>{timeBetween(d.time, x.best_finish)}</td>}
+                {!order && <td>{duration(x.pickup_in)}</td>}
+                <td>{order ? x.feasible_riders : duration(x.eta)}</td>
                 <td>
                   {!x.feasible ? (
                     <span className="dim">{order ? 'No eligible rider' : x.reason}</span>
@@ -163,8 +161,7 @@ export default function Decisions({ e, s, jump, peek, back, initial }) {
         <div>
           <h1>Decision explorer</h1>
           <p>
-            {label(e.algorithm)} · At {clock(d.time)} ·{' '}
-            {e.allowance ? e.allowance + ' min late allowance' : 'Strict deadlines'}
+            {label(e.algorithm)} · Simulation time {clock(d.time)} · Deadline {clock(order.deadline)}
           </p>
         </div>
         <div className="row controls">
@@ -196,6 +193,7 @@ export default function Decisions({ e, s, jump, peek, back, initial }) {
               : label(e.algorithm) +
                 ' uses a scheduling rule. There are no PPO probabilities for this decision.'}
         </p>
+        <ReservationSummary d={d} />
       </div>
       {view !== 'outcome' && (
         <div className={view === 'both' ? 'grid even' : 'singleRank'}>
@@ -209,8 +207,8 @@ export default function Decisions({ e, s, jump, peek, back, initial }) {
             <h2>Route &amp; outcome</h2>
             <div className="journey">
               {[
-                ['Dispatch', d.time],
-                ['At restaurant', d.route.pickup_arrival],
+                [d.reserved ? 'Reserved' : 'Dispatch', d.time],
+                [d.reserved ? 'Trip started' : 'At restaurant', d.reserved ? d.route.departure : d.route.pickup_arrival],
                 ['Food picked up', d.route.pickup],
                 ['Delivered', order.completed],
               ].map(([k, v]) => (
@@ -225,7 +223,7 @@ export default function Decisions({ e, s, jump, peek, back, initial }) {
               {clock(order.deadline)} ·{' '}
               {order.completed <= order.deadline
                 ? 'On time'
-                : amount(order.completed - order.deadline) + ' min late'}
+                : timeBetween(order.deadline, order.completed) + ' late'}
             </p>
             <h3>Reward to next decision · {amount(d.reward, 3)}</h3>
             <div className="pairs">
@@ -250,7 +248,6 @@ export default function Decisions({ e, s, jump, peek, back, initial }) {
             <strong>{ctx.parsed?.summary}</strong>
             <div className="pairs">
               {[
-                'contextual_urgency',
                 'delay_risk',
                 'pickup_disruption',
                 'exception_flag',

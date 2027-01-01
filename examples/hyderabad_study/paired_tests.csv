@@ -1,0 +1,6 @@
+comparison,candidate,baseline,metric,n_train,n_test,gain_pp,low_pp,high_pp,margin_pp,method,p,p_holm,passed
+hierarchy,keyword,single,on_time_all_percent,5,20,6.683630104463438,-1.8176279258142019,16.34957250991564,1,Monte Carlo sign flip,4e-05,0.0002,False
+keyword_context,keyword,numeric,on_time_all_percent,5,20,4.543014356739848,-2.782425405703591,14.575139866487907,1,Monte Carlo sign flip,4e-05,0.0002,False
+llm_context,llm,keyword,on_time_all_percent,5,20,-7.440511004971789,-17.85198496243227,3.415487210909999,1,Monte Carlo sign flip,4e-05,0.0002,False
+keyword_vs_matching,keyword,matching,on_time_all_percent,5,20,-14.632751661918327,-18.556819922769673,-10.93036904362885,2,Monte Carlo sign flip,4e-05,0.0002,False
+llm_vs_matching,llm,matching,on_time_all_percent,5,20,-22.07326266689012,-29.505477050863075,-14.396865608066586,2,Monte Carlo sign flip,4e-05,0.0002,False

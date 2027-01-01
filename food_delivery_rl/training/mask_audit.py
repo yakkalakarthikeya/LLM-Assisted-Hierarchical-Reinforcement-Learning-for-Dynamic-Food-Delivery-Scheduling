@@ -20,12 +20,11 @@ def unmasked_choice(policy, obs):
     j = int(policy.rider_actor(rx, all_riders).argmax(dim=-1).item())
     return i, j
 
-def audit(config, policy, mode, seeds, output, legacy_features=False):
+def audit(config, policy, mode, seeds, output):
     config = deepcopy(config)
     if mode == "numeric":
         config.llm.mode = "neutral"
-    builder = StateBuilder(include_context=mode != "numeric", include_scarcity=mode != "no_scarcity",
-                           legacy_features=legacy_features)
+    builder = StateBuilder(include_context=mode != "numeric", include_scarcity=mode != "no_scarcity")
     rows = []
     for seed in seeds:
         env = DeliveryEnvironment(config, seed)

@@ -1,8 +1,10 @@
 """Plots derived from evaluation CSV summaries."""
 from pathlib import Path
 import csv
+from math import isfinite
 
 PLOT_METRICS = {
+    "on_time_all_percent": ("on_time_coverage.png", "On-time deliveries / all orders (%)"),
     "average_delivery_minutes": ("comparison.png", "Average delivery time (minutes)"),
     "late_percent": ("lateness.png", "Late deliveries (%)"),
     "unserved": ("unserved.png", "Unserved orders"),
@@ -23,16 +25,22 @@ def comparison_plot(summary, output, metric="average_delivery_minutes"):
     width = 0.8 / len(algorithms)
     for i, algorithm in enumerate(algorithms):
         subset = {r["scenario"]: r for r in rows if r["algorithm"] == algorithm}
-        x, y, err = [], [], []
+        x, y, interval_x, midpoint, half_width = [], [], [], [], []
         for j, scenario in enumerate(scenarios):
             if scenario not in subset:
                 continue
             r = subset[scenario]
             x.append(j - 0.4 + width*(i+0.5))
             y.append(r["mean"])
-            half = (r["ci95_high"]-r["ci95_low"])/2
-            err.append(half if half == half else 0.0)
-        ax.bar(x, y, width, yerr=err, capsize=2, label=algorithm)
+            low, high = r["ci95_low"], r["ci95_high"]
+            if isfinite(low) and isfinite(high):
+                interval_x.append(x[-1])
+                midpoint.append((high + low) / 2)
+                half_width.append((high - low) / 2)
+        ax.bar(x, y, width, label=algorithm)
+        if interval_x:
+            ax.errorbar(interval_x, midpoint, yerr=half_width, fmt="none", ecolor="#29313a",
+                        elinewidth=.8, capsize=2)
     ax.set_xticks(range(len(scenarios)), scenarios, rotation=20)
     label = PLOT_METRICS.get(metric, ("", metric))[1]
     ax.set_ylabel(label)

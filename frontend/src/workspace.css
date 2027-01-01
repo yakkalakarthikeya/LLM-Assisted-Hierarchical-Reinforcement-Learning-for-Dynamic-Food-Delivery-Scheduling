@@ -716,6 +716,15 @@ pre {
   .riderTile svg {
     width: 14px;
   }
+  .riderRecords th,
+  .riderRecords td {
+    padding-left: 9px;
+    padding-right: 9px;
+    white-space: normal;
+  }
+  .riderRecords .riderExtra {
+    display: none;
+  }
   .ordersGrid {
     gap: 3px;
   }
@@ -911,5 +920,115 @@ dialog.wide {
   .walk .detailBanner {
     gap: 5px;
     padding: 12px;
+  }
+}
+.agentWalkthrough {
+  display: grid;
+  gap: 16px;
+}
+.agentWalkthrough .pageTitle,
+.agentWalkthrough .agentRankings {
+  margin-bottom: 0;
+}
+.agentRankings {
+  align-items: start;
+}
+.agentHandoff {
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.agentHandoffMain {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(8px, 2vw, 24px);
+}
+.agentHandoffMain > div,
+.rewardNumbers > div {
+  display: grid;
+  gap: 4px;
+}
+.agentHandoffMain span,
+.rewardNumbers span,
+.agentQueue td small {
+  color: #596579;
+  font-size: 12px;
+}
+.agentHandoffMain strong,
+.rewardNumbers strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 19px;
+}
+.agentHandoffMain small {
+  color: #596579;
+  font-size: 12px;
+  font-weight: 500;
+}
+.agentHandoff .field,
+.agentExplanation {
+  margin: 0;
+}
+.agentQueue td small {
+  display: block;
+  margin-top: 4px;
+}
+.agentQueue .queueChosen > * {
+  background: #e8f7f3;
+}
+.rewardNumbers,
+.rewardActors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.rewardActors > div {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--tint);
+}
+.rewardActors p {
+  margin: 6px 0;
+}
+.sharedReward th,
+.sharedReward td,
+.agentQueue th,
+.agentQueue td {
+  white-space: normal;
+}
+.agentQueue .tableWrap,
+.sharedReward .tableWrap {
+  max-height: none;
+}
+@media (max-width: 480px) {
+  .decisionActions {
+    padding-inline: 14px;
+  }
+  .decisionActions > button {
+    width: 100%;
+    justify-content: center;
+  }
+  .metrics > div:first-child strong {
+    white-space: normal;
+    font-size: 13px;
+    letter-spacing: -0.2px;
+    text-align: center;
+  }
+  .agentHandoffMain {
+    gap: 7px;
+  }
+  .agentHandoffMain strong,
+  .rewardNumbers strong {
+    font-size: 16px;
+  }
+  .rewardActors {
+    grid-template-columns: 1fr;
+  }
+  .agentQueue th,
+  .agentQueue td {
+    padding-inline: 8px;
   }
 }

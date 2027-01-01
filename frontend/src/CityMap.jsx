@@ -262,7 +262,7 @@ export default function CityMap({ geo, e, s, focus, setFocus }) {
             (!selected && (o.state === 'unserved' || (o.state === 'completed' && !settings.Delivered)))
           )
             return null
-          const state = o.state === 'completed' ? 'delivered' : o.urgent ? 'urgent' : 'customer'
+          const state = o.state === 'completed' ? 'delivered' : o.state === 'reserved' ? 'reserved' : 'customer'
           return marker(
             o.id,
             o.point,
@@ -295,7 +295,7 @@ export default function CityMap({ geo, e, s, focus, setFocus }) {
               r.point,
               'bike ' + r.state,
               <Bike size={17} />,
-              rid(r.id) + ' · ' + label(r.state),
+              rid(r.id) + ' · ' + label(r.state) + (r.reserved ? ' · Next ' + oid(r.reserved.order) : ''),
               () => r.active && setFocus(r.active.order),
               r.id === d?.rider,
             ),
@@ -342,8 +342,8 @@ export default function CityMap({ geo, e, s, focus, setFocus }) {
           Customer
         </span>
         <span>
-          <i className="urgent" />
-          Urgent
+          <i className="reserved" />
+          Reserved order
         </span>
         <span>
           <b />
@@ -362,6 +362,7 @@ export default function CityMap({ geo, e, s, focus, setFocus }) {
               <>
                 <ArrowRight size={15} />
                 <Bike size={17} /> <strong>{rid(d.rider)}</strong>
+                {order.state === 'reserved' && <span className="badge reserved">Pickup reserved</span>}
                 <span className="row">
                   <Route size={15} />
                   {amount(d.distance, 2)} km

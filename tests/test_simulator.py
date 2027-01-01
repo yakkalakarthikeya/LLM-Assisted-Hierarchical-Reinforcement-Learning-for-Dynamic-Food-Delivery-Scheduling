@@ -39,13 +39,13 @@ class SimulatorTests(unittest.TestCase):
         _, _, positions, _ = snapshot(env, route.departure + (route.pickup_arrival-route.departure)/2)
         self.assertEqual(positions["V1"][0], (1., 0.))
 
-    def test_unserved_and_termination(self):
+    def test_past_deadlines_still_deliver_all_orders(self):
         cfg = small_config()
         cfg.simulation.deadline_min = cfg.simulation.deadline_max = 0.1
-        cfg.simulation.max_lateness = 0
         env = DeliveryEnvironment(cfg, 3)
+        run_episode(env, BaselineScheduler("fcfs"))
         self.assertTrue(env.done)
-        self.assertTrue(all(o.status == "unserved" for o in env.orders))
+        self.assertTrue(all(o.status == "completed" and o.completed_at > o.deadline for o in env.orders))
         self.assertEqual(env.terminal_count, len(env.orders))
 
     def test_rider_outage(self):
@@ -59,33 +59,60 @@ class SimulatorTests(unittest.TestCase):
         run_episode(env, BaselineScheduler("fcfs"))
         self.assertEqual(env.riders[-1].state, "available")
 
-    def test_episode_cutoff_expires_pending(self):
+    def test_impossible_hard_operating_limit_terminates(self):
         cfg = small_config()
-        cfg.simulation.arrival_horizon = 1
-        cfg.simulation.episode_duration = 2
-        cfg.simulation.speed = 0.001
-        cfg.simulation.deadline_min = cfg.simulation.deadline_max = 10
+        cfg.simulation.max_pickup_km = 1e-6
         env = DeliveryEnvironment(cfg, 3)
         self.assertTrue(env.done)
-        self.assertEqual(env.now, 2)
-        self.assertTrue(all(o.unserved_at == 2 for o in env.orders))
+        self.assertTrue(all(o.unserved_reason == "no_feasible_rider" for o in env.orders))
 
-    def test_cutoff_allows_committed_trip_to_finish(self):
+    def test_reserve_faster_pickup_without_interrupting_the_active_trip(self):
         cfg = small_config()
-        cfg.simulation.arrival_horizon = 1
-        cfg.simulation.episode_duration = 2
-        cfg.simulation.speed = cfg.simulation.traffic = 1
-        restaurant = Restaurant("R", (1., 0.))
-        orders = [Order("A", restaurant, "C1", (5., 0.), 0, 60, 0, ()),
-                  Order("B", restaurant, "C2", (4., 0.), 0, 60, 0, ())]
+        cfg.simulation.speed = cfg.simulation.traffic = cfg.simulation.traffic_peak = 1
+        first = Restaurant("R1", (0., 0.))
+        second = Restaurant("R2", (2., 0.))
+        orders = [Order("A", first, "C1", (1., 0.), 0, 60, 0, ()),
+                  Order("B", second, "C2", (4., 0.), 0, 1, 0, ()),
+                  Order("C", second, "C3", (3., 0.), 0, 1, 0, ())]
+        rider = Rider("V", (0., 0.))
+        idle = Rider("W", (9., 0.))
+        with patch("food_delivery_rl.simulator.environment.generate", return_value=([first, second], [rider, idle], orders)):
+            env = DeliveryEnvironment(cfg)
+        env.assign("A", "V")
+        plans = env.engine.candidates(orders[1], env.riders, env.now)
+        self.assertEqual([p.feasible for p in plans], [True, False])
+        self.assertEqual([p.route.pickup for p in plans], [2, 7])
+        env.assign("B", "V")
+        self.assertEqual((rider.order_id, rider.reservation[0]), ("A", "B"))
+        self.assertEqual(orders[1].status, "reserved")
+        self.assertEqual(env.engine.candidates(orders[2], env.riders, env.now)[0].reason, "Next trip already reserved")
+        _, status, positions, _ = snapshot(env, .5)
+        self.assertEqual(status["B"], "reserved")
+        self.assertEqual(positions["V"], ((.5, 0.), "delivering"))
+        run_episode(env, BaselineScheduler("fcfs"))
+        self.assertTrue(env.done)
+        self.assertEqual(rider.history, ["A", "B"])
+        self.assertEqual(orders[0].completed_at, 1)
+        self.assertEqual(orders[1].completed_at, 4)
+        self.assertTrue(all(o.status == "completed" for o in orders))
+
+    def test_reservation_waits_until_after_outage(self):
+        cfg = small_config()
+        s = cfg.simulation
+        s.speed = s.traffic = s.traffic_peak = 1
+        s.outage_riders, s.outage_start, s.outage_duration = 1, 1, 5
+        restaurant = Restaurant("R", (0., 0.))
+        orders = [Order("A", restaurant, "C1", (2., 0.), 0, 60, 0, ()),
+                  Order("B", restaurant, "C2", (1., 0.), 0, 3, 0, ())]
         rider = Rider("V", (0., 0.))
         with patch("food_delivery_rl.simulator.environment.generate", return_value=([restaurant], [rider], orders)):
             env = DeliveryEnvironment(cfg)
         env.assign("A", "V")
-        self.assertTrue(env.done)
-        self.assertEqual(orders[0].status, "completed")
-        self.assertEqual(orders[1].unserved_at, 2)
-        self.assertEqual(rider.location, (5., 0.))
+        env.assign("B", "V")
+        self.assertEqual(env.decisions[1]["route"].departure, 6)
+        self.assertEqual(orders[0].completed_at, 2)
+        self.assertEqual(orders[1].picked_at, 8)
+        self.assertEqual(orders[1].completed_at, 9)
 
     def test_baselines_complete_without_invalid_assignments(self):
         for name in ("fcfs", "edf", "fixed", "greedy", "matching"):
@@ -94,5 +121,5 @@ class SimulatorTests(unittest.TestCase):
                 run_episode(env, BaselineScheduler(name))
                 self.assertTrue(env.done)
                 self.assertEqual(env.invalid_assignments, 0)
-                self.assertEqual(sum(o.status in ("completed", "unserved") for o in env.orders), len(env.orders))
+                self.assertTrue(all(o.status == "completed" for o in env.orders))
                 self.assertTrue(all(r.available for r in env.riders))

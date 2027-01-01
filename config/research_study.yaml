@@ -1,0 +1,19 @@
+# Frozen practical margins for the controlled Hyderabad simulator study.
+train_seeds: [11, 10011, 20011, 30011, 40011]
+test_seeds: [301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320]
+training_steps: 2048
+rollout: 256
+epochs: 4
+scenarios: [low, normal, peak, prep_delay, traffic, shortage, tight_deadlines, mixed, unseen]
+primary: on_time_all_percent
+matching_min_gain_pp: 2
+architecture_min_gain_pp: 1
+context_min_gain_pp: 1
+max_unserved_increase_pp: 1
+max_km_per_order_increase_fraction: 0.05
+max_imbalance_increase: 0.10
+max_hard_order_unserved_increase_pp: 3
+max_p95_scheduler_ms: 100
+max_pickup_km: null
+max_rider_trips: null
+bootstrap_draws: 10000

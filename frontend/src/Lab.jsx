@@ -421,26 +421,40 @@ function Checks({ items, values, set }) {
 }
 function Report({ name }) {
   const [data, error] = useData('results/' + name, false)
-  const [scenario, choose] = useState('normal'),
-    [metric, set] = useState('average_delivery_minutes')
+  const [scenario, choose] = useState(''),
+    [metric, set] = useState('')
   if (!data) return <p>{error || 'Loading results…'}</p>
-  const cases = Object.keys(data.meta.scenarios)
-  const current = cases.includes(scenario) ? scenario : cases[0]
+  const study = data.meta.protocol
+  const cases = study ? ['overall', ...Object.keys(data.meta.scenarios)] : Object.keys(data.meta.scenarios)
+  const current = cases.includes(scenario)
+    ? scenario
+    : study
+      ? 'overall'
+      : cases.includes('normal')
+        ? 'normal'
+        : cases[0]
+  const selectedMetric = metric || study?.primary || 'average_delivery_minutes'
   const metrics = [...new Set(data.summary.map((r) => r.metric))]
   const rows = data.summary
-    .filter((r) => r.scenario === current && r.metric === metric)
+    .filter((r) => r.scenario === current && r.metric === selectedMetric)
     .sort((a, b) => b.mean - a.mean)
   const extent = Math.max(...rows.map((r) => Math.abs(r.mean)), 0.000001)
-  const note =
-    'Matched seeds ' +
-    data.meta.seeds.join(', ') +
-    ' · ' +
-    label(data.meta.scenarios[current].llm.mode) +
-    ' · Simulated traffic'
+  const note = study
+    ? data.meta.training_seeds.length +
+      ' training seeds · ' +
+      data.meta.seeds.length +
+      ' held-out seeds · ' +
+      (data.meta.llm?.model || 'Keyword and numerical context') +
+      ' · Simulated traffic'
+    : 'Matched seeds ' +
+      data.meta.seeds.join(', ') +
+      ' · ' +
+      label(data.meta.scenarios[current].llm.mode) +
+      ' · Simulated traffic'
   const text = [
     '# Dispatch Lab · ' + label(current),
     note,
-    '## ' + label(metric),
+    '## ' + label(selectedMetric),
     '|Scheduler|Mean|SD|95% interval|',
     '|---|---:|---:|---:|',
     ...rows.map(
@@ -451,16 +465,95 @@ function Report({ name }) {
   ].join('\n')
   return (
     <>
+      {!data.meta.reservations && <p>Archived results from the previous dispatch rules.</p>}
+      {study && (
+        <details open>
+          <summary>Success criteria and results</summary>
+          <p>
+            The primary metric counts on-time deliveries as a share of all orders. A comparison passes when
+            the 95% interval clears the minimum gain, the adjusted p-value is below 0.05, and applicable
+            guardrails pass.
+          </p>
+          <div className="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Comparison</th>
+                  <th>Gain (pp)</th>
+                  <th>95% interval</th>
+                  <th>Minimum</th>
+                  <th>Adjusted p</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.meta.comparisons.map((c) => (
+                  <tr key={c.comparison}>
+                    <td>
+                      {label(c.candidate)} vs {label(c.baseline)}
+                    </td>
+                    <td>{amount(c.gain_pp, 2)}</td>
+                    <td>
+                      {amount(c.low_pp, 2)} to {amount(c.high_pp, 2)}
+                    </td>
+                    <td>{amount(c.margin_pp, 1)} pp</td>
+                    <td>{amount(c.p_holm, 5)}</td>
+                    <td>
+                      <span className={c.passed ? 'badge completed' : ''}>
+                        {c.passed ? 'Met' : 'Below criteria'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The paired p-values are conditional on the trained checkpoints. The intervals include
+            training-seed variation.
+          </p>
+          <details>
+            <summary>Service guardrails versus rolling matching</summary>
+            <div className="tableWrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Policy</th>
+                    <th>Metric</th>
+                    <th>Tested value</th>
+                    <th>Limit</th>
+                    <th>Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.meta.guardrails.map((g) => (
+                    <tr key={g.candidate + g.metric}>
+                      <td>{label(g.candidate)}</td>
+                      <td>
+                        {label(g.metric)}
+                        {g.baseline ? ' increase' : ''}
+                      </td>
+                      <td>{amount(g.scored, 3)}</td>
+                      <td>{amount(g.limit, 3)}</td>
+                      <td>{g.passed ? 'Met' : 'Exceeded'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </details>
+      )}
       <div className="half">
         <Field label="Test scenario">
           <Select items={cases} value={current} onChange={(ev) => choose(ev.target.value)} />
         </Field>
         <Field label="Metric">
-          <Select items={metrics} value={metric} onChange={(ev) => set(ev.target.value)} />
+          <Select items={metrics} value={selectedMetric} onChange={(ev) => set(ev.target.value)} />
         </Field>
       </div>
       <p>{note}</p>
-      {metric === 'llm_cost_estimate' &&
+      {selectedMetric === 'llm_cost_estimate' &&
       !data.summary.some((r) => r.metric === 'llm_cost_configured' && +r.mean > 0) ? (
         <p>API prices were not configured for this run.</p>
       ) : (
@@ -497,20 +590,28 @@ function Report({ name }) {
         </div>
       )}
       <p>
-        Bar length shows absolute magnitude. Intervals use seed-level means. Small samples limit
-        conclusions.
+        {study
+          ? 'Intervals resample training and held-out seeds. Scenario results describe this simulator.'
+          : 'Intervals use seed-level means. Small samples limit conclusions.'}{' '}
+        Bar length shows absolute magnitude.
       </p>
       <div className="row controls">
-        {['summary', 'episodes'].map((f) => (
-          <a className="button" href={'/api/results/' + name + '/' + f + '.csv'} key={f}>
-            <Download size={14} />
-            {label(f)} CSV
-          </a>
-        ))}
+        {(study ? ['summary', 'episodes', 'paired_tests', 'guardrails'] : ['summary', 'episodes']).map(
+          (f) => (
+            <a className="button" href={'/api/results/' + name + '/' + f + '.csv'} key={f}>
+              <Download size={14} />
+              {label(f)} CSV
+            </a>
+          ),
+        )}
         <a
           className="button"
           download="report.md"
-          href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(text)}
+          href={
+            study
+              ? '/api/results/' + name + '/report.md'
+              : 'data:text/markdown;charset=utf-8,' + encodeURIComponent(text)
+          }
         >
           <FileText size={14} />
           Report

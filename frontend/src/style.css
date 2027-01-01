@@ -509,10 +509,12 @@ button.primary:hover:not(:disabled) {
   z-index: 1;
   box-shadow: 0 0 0 1px #7251c23a;
 }
-.marker.urgent,
-.legend i.urgent,
 .marker.delayed {
   background: #ed565b;
+}
+.marker.reserved,
+.legend i.reserved {
+  background: #074e79;
 }
 .marker.delivered {
   background: #0da886;
@@ -816,8 +818,8 @@ button.link {
   overflow: auto;
 }
 .riderTile {
-  height: 60px;
-  gap: 5px;
+  min-height: 88px;
+  gap: 4px;
   flex-direction: column;
   background: white;
   color: #485566;
@@ -832,6 +834,41 @@ button.link {
 .riderTile small {
   font-size: 11.5px;
   font-weight: 500;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.15;
+}
+.riderTile .riderProbability {
+  font-weight: 650;
+}
+.reservationSummary {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 3px solid #108d7b;
+  border-radius: 5px;
+  color: #195247;
+  background: #e8f7f3;
+  font-size: 12px;
+}
+.reservationJump {
+  margin-top: 8px;
+}
+.decisionActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 21px 18px;
+  grid-column: 1 / -1;
+}
+.decisionActions .breakdown {
+  margin: 0;
+  flex: 1 0 auto;
+}
+.decisionActions .link {
+  min-height: 36px;
 }
 .riderTile.chosen {
   background: #e5f8f2;
@@ -936,14 +973,19 @@ tbody tr:hover {
 .recordFoot {
   padding: 14px 20px;
 }
-.urgentText {
+.lateText {
   color: #c84d39;
+}
+.badge.reserved {
+  background: #e5f0f8;
+  color: #074e79;
 }
 .badge.assigned,
 .badge.picked_up {
   background: #e6f3fe;
   color: #386eae;
 }
+.badge.late,
 .badge.unserved,
 .alert {
   background: #fff0ec;

@@ -1,4 +1,4 @@
-"""Seed-paired summaries, t intervals and Holm-adjusted paired tests."""
+"""Seed-paired summaries, t intervals and paired randomization tests."""
 from collections import defaultdict
 import csv
 from pathlib import Path
@@ -30,6 +30,31 @@ def summarize(rows):
                             mean=float(x.mean()), std=sd, ci95_low=float(x.mean()-half), ci95_high=float(x.mean()+half)))
     return out
 
+def paired_randomization(differences, draws=49999):
+    """Two-sided test of the mean difference under pairwise exchangeability."""
+    diff = np.asarray(differences, dtype=float)
+    if diff.ndim != 1 or len(diff) < 2 or not np.isfinite(diff).all():
+        raise ValueError("A paired test needs at least two finite differences")
+    observed = abs(diff.sum())
+    tolerance = np.finfo(float).eps * max(1, np.abs(diff).sum()) * 8
+    if len(diff) <= 16:
+        codes = np.arange(2**len(diff), dtype=np.uint32)[:, None]
+        signs = 2 * ((codes >> np.arange(len(diff))) & 1).astype(np.int8) - 1
+        return float(np.mean(np.abs(signs @ diff) >= observed - tolerance)), "exact sign flip"
+    rng = np.random.default_rng(918421)
+    signs = 2 * rng.integers(0, 2, size=(draws, len(diff)), dtype=np.int8) - 1
+    hits = np.count_nonzero(np.abs(signs @ diff) >= observed - tolerance)
+    return (int(hits) + 1) / (draws + 1), "Monte Carlo sign flip"
+
+
+def holm_adjust(rows):
+    """Adjust one predeclared family in place."""
+    previous = 0.0
+    for rank, row in enumerate(sorted(rows, key=lambda item: item["p"])):
+        previous = max(previous, min(1.0, row["p"] * (len(rows)-rank)))
+        row["p_holm"] = previous
+
+
 def paired_tests(rows, reference, metric="average_delivery_minutes"):
     groups = defaultdict(dict)
     for r in rows:
@@ -43,15 +68,12 @@ def paired_tests(rows, reference, metric="average_delivery_minutes"):
         if len(seeds) < 2:
             continue
         diff = np.array([data[s]-ref[s] for s in seeds])
-        p = (1.0 if np.allclose(diff, 0) else
-             (0.0 if np.allclose(diff, diff[0]) else float(stats.ttest_1samp(diff, 0).pvalue)))
+        p, method = paired_randomization(diff)
         result.append(dict(scenario=scenario, algorithm=algorithm, reference=reference,
-                           metric=metric, n=len(seeds), mean_difference=float(diff.mean()), p=p, p_holm=0.0))
+                           metric=metric, n=len(seeds), mean_difference=float(diff.mean()), method=method,
+                           p=p, p_holm=0.0))
     # One family across scenarios and algorithms for the chosen metric and reference.
-    previous = 0.0
-    for rank, index in enumerate(sorted(range(len(result)), key=lambda i: result[i]["p"])):
-        previous = max(previous, min(1.0, result[index]["p"] * (len(result)-rank)))
-        result[index]["p_holm"] = previous
+    holm_adjust(result)
     return result
 
 if __name__ == "__main__":

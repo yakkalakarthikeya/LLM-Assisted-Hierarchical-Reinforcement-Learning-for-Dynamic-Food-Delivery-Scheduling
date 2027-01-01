@@ -20,19 +20,13 @@ def route_data(route):
                 pickup=route.pickup, finish=route.finish,
                 approach=path_data(route.approach_path), delivery=path_data(route.delivery_path))
 
-def reported_urgent(order):
-    if order.context and order.context.source != "neutral":
-        return order.context.contextual_urgency >= .7
-    return any("urgent" in message.lower() or "earlier delays" in message.lower()
-               for message in order.messages)
-
 def map_payload(env, time, selected=None, playing=False, rate=1):
     visible, statuses, positions, decisions = snapshot(env, time)
     active = {}
     selected_route = None
     selected_rider = None
     for d in decisions:
-        if d["finish"] > time:
+        if d["route"].departure <= time < d["finish"]:
             active[d["rider"]] = route_data(d["route"])
         if d["order"] == selected:
             selected_route = route_data(d["route"])
@@ -41,8 +35,8 @@ def map_payload(env, time, selected=None, playing=False, rate=1):
     restaurants = [dict(id=r.id, point=r.location,
                         delayed=any(o.restaurant.id == r.id and o.ready_at > o.arrival + env.config.simulation.prep_max
                                     for o in visible)) for r in env.restaurants]
-    orders = [dict(id=o.id, point=o.customer, restaurant=o.restaurant.id, status=statuses[o.id],
-                   urgent=reported_urgent(o)) for o in visible]
+    orders = [dict(id=o.id, point=o.customer, restaurant=o.restaurant.id, status=statuses[o.id])
+              for o in visible]
     riders = [dict(id=k, point=p, state=s, route=active.get(k)) for k, (p,s) in positions.items()]
     return dict(bounds=env.router.bounds, roads=road_geometry(env.router), labels=road_labels(env.router), restaurants=restaurants,
                 orders=orders, riders=riders, selected=selected, selected_route=selected_route,

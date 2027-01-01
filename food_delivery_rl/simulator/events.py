@@ -1,4 +1,4 @@
-"""Stable event ordering ensures deliveries at expiry are accepted."""
+"""Stable event ordering for arrivals, trips and rider availability."""
 import heapq
 import itertools
 
@@ -10,7 +10,7 @@ class EventQueue:
     def push(self, time, kind, identifier):
         priority = {"at_restaurant": 0, "pickup": 1, "delivery": 2, "arrival": 3,
                     "ready": 4, "traffic_change": 4, "rider_offline": 4,
-                    "rider_online": 4, "deadline": 4, "expiry": 5, "cutoff": 6}[kind]
+                    "rider_online": 4, "deadline": 4, "start_reserved": 5}[kind]
         heapq.heappush(self._heap, (time, priority, next(self._sequence), kind, identifier))
 
     def __bool__(self):
